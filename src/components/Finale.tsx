@@ -5,13 +5,13 @@ import { inView, rise, stagger } from '../lib/motion';
 
 export function Finale() {
   return (
-    <section id="start" className="relative px-4 pb-24 pt-20 sm:pb-32">
+    <section id="start" className="defer-paint relative px-4 pb-24 pt-20 sm:pb-32">
       <motion.div
         variants={stagger(0.12)}
         initial="hidden"
         whileInView="show"
         viewport={inView}
-        className="glass glass-deep relative mx-auto max-w-[1180px] overflow-hidden rounded-[40px] px-6 py-20 text-center sm:py-28"
+        className="glass glass-lite glass-deep relative mx-auto max-w-[1180px] overflow-hidden rounded-[40px] px-6 py-20 text-center sm:py-28"
       >
         <div aria-hidden className="absolute inset-0 bg-[radial-gradient(50%_60%_at_50%_30%,rgba(205,170,125,0.16),transparent_70%)]" />
         <motion.div variants={rise} className="relative mx-auto w-fit">
@@ -25,7 +25,7 @@ export function Finale() {
           Open a blank canvas, invite your studio, and let imagination take form — in the browser, on any device.
         </motion.p>
         <motion.div variants={rise} className="relative mt-10 flex flex-wrap items-center justify-center gap-3">
-          <a href="#studio" className="btn-gold shimmer inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-semibold">
+          <a href="#workspace" className="btn-gold shimmer inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-semibold">
             Enter Workspace <ArrowUpRight className="size-4" />
           </a>
           <a href="#studio" className="glass inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-medium text-ivory/90 hover:text-ivory">

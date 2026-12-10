@@ -95,6 +95,24 @@ body {
     background-color: rgba(43, 10, 22, 0.58);
   }
 
+  /* Large panels: same look, but painted instead of live-blurred. Re-blurring a
+     big area every frame is the single most expensive thing on the page. */
+  .glass-lite {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: rgba(52, 13, 25, 0.9);
+    background-image:
+      radial-gradient(
+        440px circle at var(--sx, -9999px) var(--sy, -9999px),
+        rgba(205, 170, 125, 0.085),
+        transparent 62%
+      ),
+      linear-gradient(180deg, rgba(255, 243, 230, 0.045), rgba(255, 243, 230, 0) 38%);
+  }
+  .glass-lite.glass-deep {
+    background-color: rgba(36, 9, 18, 0.92);
+  }
+
   /* Brushed gold surface for primary actions. */
   .btn-gold {
     position: relative;
@@ -182,11 +200,9 @@ body {
       #ecd09d 74%,
       #cdaa7d 100%
     );
-    background-size: 220% 100%;
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    animation: goldflow 10s ease-in-out infinite alternate;
   }
 
   /* Arabic calligraphy logo: alpha mask filled with brushed gold. */
@@ -194,8 +210,6 @@ body {
     -webkit-mask: var(--logo-mask) center / contain no-repeat;
     mask: var(--logo-mask) center / contain no-repeat;
     background: linear-gradient(135deg, #f8e6c2 0%, #cdaa7d 36%, #96733f 62%, #ebcf9c 82%, #cdaa7d 100%);
-    background-size: 240% 240%;
-    animation: goldflow 9s ease-in-out infinite alternate;
   }
 
   /* Faint architectural hairline grid. */
@@ -221,8 +235,7 @@ body {
   }
 
   .grain {
-    opacity: 0.07;
-    mix-blend-mode: overlay;
+    opacity: 0.05;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
@@ -271,6 +284,19 @@ body {
   }
 }
 
+/* Sections below the fold are skipped by layout and paint until they are near the screen. */
+.defer-paint {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 960px;
+}
+
+/* Everything inside a section that has scrolled away stops animating. */
+[data-idle] *,
+[data-idle] *::before,
+[data-idle] *::after {
+  animation-play-state: paused !important;
+}
+
 /* ───────────────────────── Keyframes ───────────────────────── */
 @keyframes sweep {
   0% {
@@ -287,14 +313,6 @@ body {
   }
   to {
     background-position: 0% 0;
-  }
-}
-@keyframes goldflow {
-  from {
-    background-position: 0% 50%;
-  }
-  to {
-    background-position: 100% 50%;
   }
 }
 @keyframes float {
@@ -382,5 +400,72 @@ body {
   }
   .shimmer::after {
     display: none;
+  }
+}
+
+/* ───────────────────────── Editor chrome ───────────────────────── */
+@layer components {
+  .ed-root {
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .ed-root input,
+  .ed-root textarea {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  .ed-input {
+    border-radius: 0.5rem;
+    border: 1px solid rgba(205, 170, 125, 0.25);
+    background: rgba(26, 6, 13, 0.6);
+    padding: 0 0.6rem;
+    font-size: 13px;
+    color: #fff3e6;
+    outline: none;
+  }
+  .ed-input:focus {
+    border-color: #cdaa7d;
+  }
+  /* Phones zoom the whole page when a focused field has text smaller than 16px. */
+  @media (pointer: coarse) {
+    .ed-root input {
+      font-size: 16px;
+    }
+  }
+  .ed-range {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    border-radius: 9999px;
+    background: rgba(205, 170, 125, 0.28);
+    cursor: pointer;
+  }
+  .ed-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background: #fff3e6;
+    border: 2px solid #cdaa7d;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  }
+  .ed-range::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    background: #fff3e6;
+    border: 2px solid #cdaa7d;
+  }
+  .ed-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(205, 170, 125, 0.3) transparent;
+    overscroll-behavior: contain;
+  }
+  .ed-stage {
+    background-color: #14050a;
+    background-image: radial-gradient(rgba(205, 170, 125, 0.11) 1px, transparent 1px);
+    background-size: 22px 22px;
   }
 }

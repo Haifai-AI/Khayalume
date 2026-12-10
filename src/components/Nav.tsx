@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
 import { ArrowUpRight, Menu, X } from 'lucide-react';
 import { LogoMark } from './Atmosphere';
 import { EASE } from '../lib/motion';
@@ -14,6 +14,8 @@ const LINKS = [
 export function Nav() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const { scrollYProgress } = useScroll();
+  const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 28, mass: 0.4 });
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -60,7 +62,7 @@ export function Nav() {
           </ul>
 
           <a
-            href="#start"
+            href="#workspace"
             className="btn-gold shimmer ml-auto hidden items-center gap-1.5 rounded-full px-5 py-2.5 text-[13px] font-semibold tracking-wide sm:inline-flex md:ml-0"
           >
             Enter Workspace
@@ -77,6 +79,13 @@ export function Nav() {
           >
             {open ? <X className="size-4.5" /> : <Menu className="size-4.5" />}
           </button>
+          {/* Reading progress: a gold hairline along the base of the pill. */}
+          <span aria-hidden className="pointer-events-none absolute inset-x-8 bottom-0 h-px overflow-hidden">
+            <motion.span
+              style={{ scaleX: progress }}
+              className="block h-full origin-left bg-gradient-to-r from-gold/0 via-gold to-gold-light"
+            />
+          </span>
         </nav>
 
         <AnimatePresence>
@@ -104,7 +113,7 @@ export function Nav() {
                 ))}
               </ul>
               <a
-                href="#start"
+                href="#workspace"
                 onClick={() => setOpen(false)}
                 className="btn-gold shimmer mt-2 flex items-center justify-center gap-1.5 rounded-2xl px-5 py-3 text-sm font-semibold sm:hidden"
               >

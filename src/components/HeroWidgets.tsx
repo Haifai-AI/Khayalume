@@ -21,8 +21,8 @@ function Floating({ mx, my, depth, floatClass, delay, className, children }: Flo
   return (
     <motion.div
       style={{ x, y }}
-      initial={{ opacity: 0, scale: 0.92, filter: 'blur(10px)' }}
-      animate={{ opacity: 1, scale: 1, filter: 'blur(0px)', transitionEnd: { filter: 'none' } }}
+      initial={{ opacity: 0, scale: 0.9 }}
+      animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 1.2, ease: EASE, delay }}
       className={`absolute z-20 hidden xl:block ${className}`}
     >

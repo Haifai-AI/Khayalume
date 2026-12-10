@@ -16,7 +16,7 @@ import {
   PenTool,
   Pipette,
   Ruler,
-  Share2,
+  SquarePen,
   Sigma,
   Spline,
   Sparkles,
@@ -96,7 +96,7 @@ export function PreviewWindow({ discipline, accent, generating, lastPrompt, onPo
       aria-labelledby={`tab-${discipline}`}
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
-      className="glass glass-deep relative mx-auto flex h-[460px] w-full max-w-[1060px] flex-col overflow-hidden rounded-[22px] text-left sm:h-[540px] lg:h-[600px]"
+      className="glass glass-lite glass-deep relative mx-auto flex h-[460px] w-full max-w-[1060px] flex-col overflow-hidden rounded-[22px] text-left sm:h-[540px] lg:h-[600px]"
     >
       {/* Title bar */}
       <div className="flex h-11 shrink-0 items-center gap-3 border-b border-gold/15 px-4">
@@ -132,9 +132,12 @@ export function PreviewWindow({ discipline, accent, generating, lastPrompt, onPo
               </span>
             ))}
           </div>
-          <span className="hidden items-center gap-1 rounded-full bg-gold/15 px-2.5 py-1 text-[10px] font-medium text-gold ring-1 ring-gold/30 sm:inline-flex">
-            <Share2 className="size-3" /> Share
-          </span>
+          <a
+            href={`#workspace/new/${discipline}`}
+            className="inline-flex items-center gap-1 rounded-full bg-gold/15 px-2.5 py-1 text-[10px] font-medium text-gold ring-1 ring-gold/30 transition-colors hover:bg-gold/25"
+          >
+            <SquarePen className="size-3" /> Open in editor
+          </a>
         </div>
       </div>
 
@@ -173,9 +176,9 @@ export function PreviewWindow({ discipline, accent, generating, lastPrompt, onPo
             <AnimatePresence initial={false}>
               <motion.div
                 key={discipline}
-                initial={{ opacity: 0, scale: 0.965, filter: 'blur(12px)' }}
-                animate={{ opacity: 1, scale: 1, filter: 'blur(0px)', transitionEnd: { filter: 'none' } }}
-                exit={{ opacity: 0, scale: 1.03, filter: 'blur(10px)' }}
+                initial={{ opacity: 0, scale: 0.955 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 1.035 }}
                 transition={{ duration: 0.7, ease: EASE }}
                 className="absolute inset-0"
               >
@@ -251,7 +254,7 @@ function Composing({ label }: { label: string }) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 0.5 } }}
-      className="absolute inset-0 z-10 grid place-items-center bg-abyss/55 backdrop-blur-md"
+      className="absolute inset-0 z-10 grid place-items-center bg-abyss/75"
       role="status"
       aria-live="polite"
     >

@@ -39,7 +39,7 @@ export function CursorLight() {
     <motion.div
       aria-hidden
       style={{ x: reduce ? x : sx, y: reduce ? y : sy }}
-      className="pointer-events-none fixed left-0 top-0 z-[1] -ml-[380px] -mt-[380px] h-[760px] w-[760px] rounded-full bg-[radial-gradient(circle,rgba(222,186,134,0.17)_0%,rgba(205,170,125,0.06)_32%,transparent_62%)] mix-blend-screen"
+      className="pointer-events-none fixed left-0 top-0 z-[1] -ml-[380px] -mt-[380px] h-[760px] w-[760px] rounded-full bg-[radial-gradient(circle,rgba(222,186,134,0.17)_0%,rgba(205,170,125,0.06)_32%,transparent_62%)] will-change-transform"
     />
   );
 }

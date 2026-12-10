@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "fabric": "^7.4.0",
+    "jspdf": "^4.2.1",
     "lucide-react": "^1.89.0",
     "motion": "^15.0.2",
     "react": "^19.3.1",

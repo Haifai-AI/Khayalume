@@ -37,7 +37,7 @@ export function Hero() {
   const inputRef = useRef<HTMLInputElement>(null);
   const tabsRef = useRef<(HTMLButtonElement | null)[]>([]);
   const sectionRef = useRef<HTMLElement>(null);
-  const heroVisible = useInView(sectionRef, { amount: 0.3 });
+  const heroVisible = useInView(sectionRef, { amount: 0.12 });
 
   // Normalised cursor (-1..1 from viewport centre), spring-smoothed for widget parallax.
   const rawX = useMotionValue(0);
@@ -114,7 +114,7 @@ export function Hero() {
   let wordIndex = 0;
 
   return (
-    <section ref={sectionRef} id="studio" className="relative px-4 pb-24 pt-32 sm:pt-40">
+    <section ref={sectionRef} id="studio" data-idle={heroVisible ? undefined : ''} className="relative px-4 pb-24 pt-32 sm:pt-40">
       <HeroWidgets mx={mx} my={my} accent={accent} setAccent={setAccent} discipline={discipline} />
 
       <div className="relative z-10 mx-auto max-w-[1080px] text-center">
@@ -266,9 +266,9 @@ export function Hero() {
 
         {/* Live workspace preview */}
         <motion.div
-          initial={{ opacity: 0, y: 60, filter: 'blur(18px)' }}
-          animate={{ opacity: 1, y: 0, filter: 'blur(0px)', transitionEnd: { filter: 'none' } }}
-          transition={{ duration: 1.4, ease: EASE, delay: 1.55 }}
+          initial={{ opacity: 0, y: 60, scale: 0.985 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 1.3, ease: EASE, delay: 1.2 }}
           className="relative mt-6"
         >
           <div aria-hidden className="absolute inset-x-0 -inset-y-6 -z-10 rounded-[48px] xl:-inset-x-10 bg-[radial-gradient(60%_60%_at_50%_40%,rgba(205,170,125,0.16),transparent_70%)]" />

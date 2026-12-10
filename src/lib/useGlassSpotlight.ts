@@ -15,10 +15,16 @@ export function useGlassSpotlight() {
     let x = -9999;
     let y = -9999;
     let raf = 0;
+    let els: HTMLElement[] = [];
+    let stamp = 0;
 
-    const frame = () => {
+    const frame = (now: number) => {
       raf = 0;
-      const els = Array.from(document.querySelectorAll<HTMLElement>('.glass'));
+      // The panel list changes rarely; re-query at most twice a second.
+      if (now - stamp > 500) {
+        els = Array.from(document.querySelectorAll<HTMLElement>('.glass'));
+        stamp = now;
+      }
       const rects = els.map((el) => el.getBoundingClientRect());
       els.forEach((el, i) => {
         const r = rects[i];

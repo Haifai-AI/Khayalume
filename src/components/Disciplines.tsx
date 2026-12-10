@@ -15,7 +15,7 @@ const ITEMS: { n: string; title: string; body: string; Icon: LucideIcon }[] = [
 
 export function Disciplines() {
   return (
-    <section id="disciplines" className="relative px-4 py-28 sm:py-36">
+    <section id="disciplines" className="defer-paint relative px-4 py-28 sm:py-36">
       <div className="mx-auto grid max-w-[1180px] gap-14 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
         <motion.div variants={stagger(0.12)} initial="hidden" whileInView="show" viewport={inView} className="lg:sticky lg:top-32 lg:self-start">
           <motion.div variants={rise}>
@@ -30,7 +30,7 @@ export function Disciplines() {
             Stop exporting between six apps. In Khayalume every canvas shares the same layers, palette, assets and
             collaborators, so a poster becomes a film becomes a website without losing a single brushstroke.
           </motion.p>
-          <motion.div variants={rise} className="glass mt-10 hidden overflow-hidden rounded-3xl p-8 lg:block">
+          <motion.div variants={rise} className="glass glass-lite mt-10 hidden overflow-hidden rounded-3xl p-8 lg:block">
             <Corners />
             <div className="flex items-center gap-6">
               <LogoMark className="h-28 w-24" />
@@ -49,7 +49,7 @@ export function Disciplines() {
         <motion.ol variants={stagger(0.08)} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.1 }} className="border-t border-gold/15">
           {ITEMS.map(({ n, title, body, Icon }) => (
             <motion.li key={n} variants={rise} className="group relative border-b border-gold/15">
-              <a href="#start" className="grid grid-cols-[3rem_1fr_auto] items-center gap-4 py-7 sm:grid-cols-[4rem_auto_1fr_auto] sm:gap-6 sm:py-8">
+              <a href="#workspace" className="grid grid-cols-[3rem_1fr_auto] items-center gap-4 py-7 sm:grid-cols-[4rem_auto_1fr_auto] sm:gap-6 sm:py-8">
                 <span className="font-display text-2xl italic text-gold/70 transition-colors duration-500 group-hover:text-gold">{n}</span>
                 <span className="hidden size-11 place-items-center rounded-full border border-gold/25 bg-velvet/40 text-gold/80 transition-all duration-500 group-hover:border-gold/70 group-hover:text-gold group-hover:shadow-[0_0_30px_-4px_rgba(205,170,125,0.6)] sm:grid">
                   <Icon className="size-5" strokeWidth={1.5} />

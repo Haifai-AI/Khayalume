@@ -11,7 +11,7 @@ function Card({ className = '', id, children }: { className?: string; id?: strin
       variants={rise}
       whileHover={{ y: -4 }}
       transition={{ type: 'spring', stiffness: 260, damping: 26 }}
-      className={`glass relative flex flex-col overflow-hidden rounded-[28px] p-7 sm:p-8 ${className}`}
+      className={`glass glass-lite relative flex flex-col overflow-hidden rounded-[28px] p-7 sm:p-8 ${className}`}
     >
       <Corners />
       {children}
@@ -80,7 +80,7 @@ const TEMPLATES = [
 
 export function Bento() {
   return (
-    <section id="ai-engine" className="relative px-4 py-28 sm:py-36">
+    <section id="ai-engine" className="defer-paint relative px-4 py-28 sm:py-36">
       <div className="mx-auto max-w-[1180px]">
         <motion.div variants={stagger(0.12)} initial="hidden" whileInView="show" viewport={inView} className="max-w-[880px]">
           <motion.div variants={rise}>
