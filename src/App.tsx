@@ -22,7 +22,7 @@ export default function App() {
           Skip to content
         </a>
         <Nav />
-        <main className="relative z-10">
+        <main className="relative z-10 overflow-x-clip">
           <Hero />
           <Disciplines />
           <Bento />

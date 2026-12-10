@@ -271,7 +271,7 @@ export function Hero() {
           transition={{ duration: 1.4, ease: EASE, delay: 1.55 }}
           className="relative mt-6"
         >
-          <div aria-hidden className="absolute -inset-x-10 -inset-y-6 -z-10 rounded-[48px] bg-[radial-gradient(60%_60%_at_50%_40%,rgba(205,170,125,0.16),transparent_70%)]" />
+          <div aria-hidden className="absolute inset-x-0 -inset-y-6 -z-10 rounded-[48px] xl:-inset-x-10 bg-[radial-gradient(60%_60%_at_50%_40%,rgba(205,170,125,0.16),transparent_70%)]" />
           <PreviewWindow
             discipline={discipline}
             accent={accent}
