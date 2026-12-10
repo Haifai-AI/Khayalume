@@ -98,7 +98,7 @@ function TextTools({ studio, t }: { studio: Studio; t: Textbox }) {
         label="Font"
         width={250}
         onOpen={requestAllFonts}
-        buttonClass="w-[150px] justify-between border border-gold/20 px-2.5"
+        buttonClass="w-[150px] justify-between border border-accent/20 px-2.5"
         button={
           <>
             <span className="truncate" style={{ fontFamily: `"${t.fontFamily}"` }}>
@@ -124,8 +124,8 @@ function TextTools({ studio, t }: { studio: Studio; t: Textbox }) {
                     close();
                   }}
                   style={{ fontFamily: `"${f.name}"` }}
-                  className={`block w-full truncate rounded-lg px-2.5 py-1.5 text-left text-[17px] leading-tight hover:bg-ivory/10 ${
-                    t.fontFamily === f.name ? 'bg-gold/20 text-gold-light' : ''
+                  className={`block w-full truncate rounded-lg px-2.5 py-1.5 text-left text-[17px] leading-tight hover:bg-ink/10 ${
+                    t.fontFamily === f.name ? 'bg-accent/20 text-accent-hi' : ''
                   }`}
                 >
                   {f.group === 'Arabic' ? `${f.name} · خيال` : f.name}
@@ -135,7 +135,7 @@ function TextTools({ studio, t }: { studio: Studio; t: Textbox }) {
           </ul>
         )}
       </Popover>
-      <div className="flex shrink-0 items-center rounded-lg border border-gold/20">
+      <div className="flex shrink-0 items-center rounded-lg border border-accent/20">
         <IconBtn label="Smaller" onClick={() => setSize(size - (size > 40 ? 4 : 1))} className="min-w-8 px-1">
           <Minus className="size-3.5" />
         </IconBtn>
@@ -146,7 +146,7 @@ function TextTools({ studio, t }: { studio: Studio; t: Textbox }) {
           defaultValue={size}
           onBlur={(e) => +e.target.value > 0 && +e.target.value !== size && setSize(+e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-          className="h-9 w-11 bg-transparent text-center text-[13px] text-ivory outline-none"
+          className="h-9 w-11 bg-transparent text-center text-[13px] text-ink outline-none"
         />
         <IconBtn label="Larger" onClick={() => setSize(size + (size >= 40 ? 4 : 1))} className="min-w-8 px-1">
           <Plus className="size-3.5" />
@@ -183,7 +183,7 @@ function TextTools({ studio, t }: { studio: Studio; t: Textbox }) {
               ] as const
             ).map(([mode, label]) => (
               <li key={mode}>
-                <button type="button" onClick={() => { studio.setCase(mode); close(); }} className="block w-full rounded-lg px-2.5 py-2 text-left hover:bg-ivory/10">
+                <button type="button" onClick={() => { studio.setCase(mode); close(); }} className="block w-full rounded-lg px-2.5 py-2 text-left hover:bg-ink/10">
                   {label}
                 </button>
               </li>
@@ -193,7 +193,7 @@ function TextTools({ studio, t }: { studio: Studio; t: Textbox }) {
       </Popover>
       <Popover label="Curve the text" button={<Rainbow className="size-4" />}>
         <Range label="Curve" value={t.curve ?? 0} min={-100} max={100} format={(v) => (v ? `${v > 0 ? '+' : ''}${Math.round(v)}` : 'Straight')} onChange={(v, done) => studio.setCurve(Math.abs(v) < 4 ? 0 : v, done)} />
-        <p className="mt-1 text-[11px] leading-snug text-ivory/55">Right of centre arches the line, left of centre makes it smile. At either end it closes into a ring.</p>
+        <p className="mt-1 text-[11px] leading-snug text-ink/65">Right of centre arches the line, left of centre makes it smile. At either end it closes into a ring.</p>
       </Popover>
       <IconBtn label="Edit text" onClick={() => studio.editText()}>
         <PencilLine className="size-4" />
@@ -230,7 +230,7 @@ function ShapeTools({ studio, o }: { studio: Studio; o: FabricObject }) {
                 key={k}
                 type="button"
                 onClick={() => setDash(k)}
-                className={`rounded-lg border px-2 py-1.5 text-xs capitalize ${dash === k ? 'border-gold bg-gold/20 text-gold-light' : 'border-gold/20 hover:bg-ivory/10'}`}
+                className={`rounded-lg border px-2 py-1.5 text-xs capitalize ${dash === k ? 'border-accent bg-accent/20 text-accent-hi' : 'border-accent/20 hover:bg-ink/10'}`}
               >
                 {k}
               </button>
@@ -274,7 +274,7 @@ function ImageTools({ studio, img }: { studio: Studio; img: FabricImage }) {
               key={p.id}
               type="button"
               onClick={() => studio.setImageAdjust({ preset: p.id })}
-              className={`rounded-lg border px-2 py-1.5 text-xs ${adj.preset === p.id ? 'border-gold bg-gold/20 text-gold-light' : 'border-gold/20 hover:bg-ivory/10'}`}
+              className={`rounded-lg border px-2 py-1.5 text-xs ${adj.preset === p.id ? 'border-accent bg-accent/20 text-accent-hi' : 'border-accent/20 hover:bg-ink/10'}`}
             >
               {p.name}
             </button>
@@ -286,7 +286,7 @@ function ImageTools({ studio, img }: { studio: Studio; img: FabricImage }) {
           <Range label="Saturation" value={adj.saturation} min={-1} max={1} step={0.02} format={pct} onChange={(v, done) => studio.setImageAdjust({ saturation: v }, done)} />
           <Range label="Blur" value={adj.blur} min={0} max={1} step={0.02} format={pct} onChange={(v, done) => studio.setImageAdjust({ blur: v }, done)} />
         </div>
-        <button type="button" onClick={() => studio.setImageAdjust({ ...NO_ADJUST })} className="mt-2 w-full rounded-lg border border-gold/25 py-1.5 text-xs hover:bg-ivory/10">
+        <button type="button" onClick={() => studio.setImageAdjust({ ...NO_ADJUST })} className="mt-2 w-full rounded-lg border border-accent/25 py-1.5 text-xs hover:bg-ink/10">
           Reset
         </button>
       </Popover>
@@ -300,7 +300,7 @@ function ImageTools({ studio, img }: { studio: Studio; img: FabricImage }) {
               <Range label="Trim right" value={crop.r} min={0} max={0.9} step={0.005} format={pc} onChange={(v, done) => studio.setImageCrop({ r: v }, done)} />
               <Range label="Trim top" value={crop.t} min={0} max={0.9} step={0.005} format={pc} onChange={(v, done) => studio.setImageCrop({ t: v }, done)} />
               <Range label="Trim bottom" value={crop.b} min={0} max={0.9} step={0.005} format={pc} onChange={(v, done) => studio.setImageCrop({ b: v }, done)} />
-              <button type="button" onClick={() => studio.setImageCrop({ l: 0, t: 0, r: 0, b: 0 })} className="mt-2 w-full rounded-lg border border-gold/25 py-1.5 text-xs hover:bg-ivory/10">
+              <button type="button" onClick={() => studio.setImageCrop({ l: 0, t: 0, r: 0, b: 0 })} className="mt-2 w-full rounded-lg border border-accent/25 py-1.5 text-xs hover:bg-ink/10">
                 Show the whole picture
               </button>
             </>
@@ -310,14 +310,14 @@ function ImageTools({ studio, img }: { studio: Studio; img: FabricImage }) {
       <Popover label="Cut to a shape" width={276} button={<><Shapes className="size-4" /><span className="hidden xl:inline">Shape</span></>}>
         <Label>Cut the picture to a shape</Label>
         <div className="grid grid-cols-5 gap-1.5">
-          <button type="button" onClick={() => studio.setImageMask('')} className={`aspect-square rounded-lg border text-[10px] ${!img.mask ? 'border-gold bg-gold/20 text-gold-light' : 'border-gold/20 hover:bg-ivory/10'}`}>
+          <button type="button" onClick={() => studio.setImageMask('')} className={`aspect-square rounded-lg border text-[10px] ${!img.mask ? 'border-accent bg-accent/20 text-accent-hi' : 'border-accent/20 hover:bg-ink/10'}`}>
             None
           </button>
           {MASK_IDS.map((id) => {
             const m = maskPath(id);
             if (!m) return null;
             return (
-              <button key={id} type="button" aria-label={`Cut to ${id}`} onClick={() => studio.setImageMask(id)} className={`grid aspect-square place-items-center rounded-lg border ${img.mask === id ? 'border-gold bg-gold/20 text-gold-light' : 'border-gold/20 text-ivory/80 hover:bg-ivory/10'}`}>
+              <button key={id} type="button" aria-label={`Cut to ${id}`} onClick={() => studio.setImageMask(id)} className={`grid aspect-square place-items-center rounded-lg border ${img.mask === id ? 'border-accent bg-accent/20 text-accent-hi' : 'border-accent/20 text-ink/80 hover:bg-ink/10'}`}>
                 <svg viewBox={`-6 -6 ${m.box + 12} ${m.box + 12}`} className="size-7" aria-hidden>
                   <path d={m.d} fill="currentColor" />
                 </svg>
@@ -328,7 +328,7 @@ function ImageTools({ studio, img }: { studio: Studio; img: FabricImage }) {
       </Popover>
       <Popover label="Round the corners" button={<Scaling className="size-4" />}>
         <Range label="Corner rounding" value={img.round ?? 0} min={0} max={0.5} step={0.01} format={(v) => `${Math.round(v * 200)}%`} onChange={(v, done) => studio.setImageRound(v, done)} />
-        <p className="mt-1 text-[11px] leading-snug text-ivory/55">100% turns a square image into a circle.</p>
+        <p className="mt-1 text-[11px] leading-snug text-ink/65">100% turns a square image into a circle.</p>
       </Popover>
       <IconBtn label="Use as page background" onClick={() => studio.imageToBackground()}>
         <ImageDown className="size-4" />
@@ -352,9 +352,9 @@ function Effects({ studio, o }: { studio: Studio; o: FabricObject }) {
           aria-checked={!!sh}
           aria-label="Shadow"
           onClick={() => studio.setShadow(!sh)}
-          className={`relative h-5 w-9 rounded-full transition-colors ${sh ? 'bg-gold' : 'bg-ivory/20'}`}
+          className={`relative h-5 w-9 rounded-full transition-colors ${sh ? 'bg-accent' : 'bg-ink/20'}`}
         >
-          <span className={`absolute top-0.5 size-4 rounded-full bg-white transition-all ${sh ? 'left-[18px]' : 'left-0.5'}`} />
+          <span className={`absolute top-0.5 size-4 rounded-full bg-paper shadow-sm transition-all ${sh ? 'left-[18px]' : 'left-0.5'}`} />
         </button>
       </div>
       {sh && (
@@ -434,9 +434,9 @@ function RepeatMenu({ studio }: { studio: Studio }) {
             ]}
             onChange={setKind}
           />
-          <svg viewBox="0 0 100 64" className="my-2 h-20 w-full rounded-lg bg-abyss/50" aria-hidden>
+          <svg viewBox="0 0 100 64" className="my-2 h-20 w-full rounded-lg bg-paper/50" aria-hidden>
             {dots.map((d, i) => (
-              <circle key={i} cx={d.x} cy={d.y} r={kind === 'grid' ? 2.4 : 2.8} fill="#CDAA7D" />
+              <circle key={i} cx={d.x} cy={d.y} r={kind === 'grid' ? 2.4 : 2.8} fill="currentColor" />
             ))}
           </svg>
           {kind === 'grid' ? (
@@ -458,11 +458,11 @@ function RepeatMenu({ studio }: { studio: Studio }) {
               void studio.repeat(kind === 'grid' ? { kind, cols, rows, gap } : { kind, count, radius, spin });
               close();
             }}
-            className="btn-gold mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-lg text-xs font-semibold"
+            className="btn-main mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-lg text-xs font-semibold"
           >
             <Rows3 className="size-4" /> Make the copies
           </button>
-          <p className="mt-2 text-[11px] leading-snug text-ivory/55">The copies arrive as one group. Ungroup it to change a single piece.</p>
+          <p className="mt-2 text-[11px] leading-snug text-ink/65">The copies arrive as one group. Ungroup it to change a single piece.</p>
         </>
       )}
     </Popover>
@@ -487,9 +487,9 @@ export function Toolbar({ studio }: { studio: Studio }) {
 
   if (!o || !a) {
     return (
-      <div className="ed-scroll flex h-12 shrink-0 items-center gap-1 overflow-x-auto border-b border-gold/15 bg-[#22080F] px-3">
+      <div className="ed-scroll flex h-12 shrink-0 items-center gap-1 overflow-x-auto border-b border-accent/15 bg-raised px-3">
         <ColorField label="Page background" value={studio.background} allowNone gradients onChange={(c) => studio.setBackground(c)} />
-        <span className="shrink-0 px-1 text-[13px] text-ivory/70">Page colour</span>
+        <span className="shrink-0 px-1 text-[13px] text-ink/70">Page colour</span>
         <IconBtn label="Transparent page: nothing behind your design" active={!studio.background} onClick={() => studio.setBackground(studio.background ? '' : '#FFFFFF')}>
           <SquareDashed className="size-4" />
           <span className="hidden sm:inline">Transparent</span>
@@ -498,13 +498,13 @@ export function Toolbar({ studio }: { studio: Studio }) {
         <Popover label="Layout guides" width={230} button={<><Grid3x3 className="size-4" /><span className="hidden sm:inline">Guides</span></>}>
           <Label>Guides on screen only</Label>
           <Segmented cols={3} value={studio.overlay} options={OVERLAYS.map((x) => ({ id: x.id, label: x.label }))} onChange={(v) => studio.setOverlay(v)} />
-          <p className="mt-2 text-[11px] leading-snug text-ivory/55">Guides help you line things up. They never appear in an export.</p>
+          <p className="mt-2 text-[11px] leading-snug text-ink/65">Guides help you line things up. They never appear in an export.</p>
         </Popover>
         <IconBtn label="Hand tool: drag to move around" active={studio.hand} onClick={() => studio.setHand(!studio.hand)}>
           <Hand className="size-4" />
           <span className="hidden sm:inline">Move view</span>
         </IconBtn>
-        <span className="ml-auto hidden shrink-0 pl-3 text-xs text-ivory/45 md:block">
+        <span className="ml-auto hidden shrink-0 pl-3 text-xs text-ink/65 md:block">
           {studio.picking ? 'Click anywhere on the page to pick its colour' : studio.drawing ? 'Drawing. Open another panel to stop.' : 'Select anything on the page to edit it'}
         </span>
       </div>
@@ -512,9 +512,9 @@ export function Toolbar({ studio }: { studio: Studio }) {
   }
 
   return (
-    <div className="ed-scroll flex h-12 shrink-0 items-center gap-1 overflow-x-auto border-b border-gold/15 bg-[#22080F] pl-3 pr-2">
+    <div className="ed-scroll flex h-12 shrink-0 items-center gap-1 overflow-x-auto border-b border-accent/15 bg-raised pl-3 pr-2">
       {locked ? (
-        <span className="shrink-0 px-1 text-[13px] text-ivory/70">Locked</span>
+        <span className="shrink-0 px-1 text-[13px] text-ink/70">Locked</span>
       ) : (
         <>
           {allText ? <TextTools studio={studio} t={o as Textbox} /> : !multi && o instanceof FabricImage ? <ImageTools studio={studio} img={o} /> : !multi ? <ShapeTools studio={studio} o={o} /> : <ColorField label="Colour" value={studio.colorOf(o)} onChange={(c, done) => studio.setColor(c || '#000000', done)} />}
@@ -534,8 +534,8 @@ export function Toolbar({ studio }: { studio: Studio }) {
             </div>
             <div className="grid grid-cols-2 gap-1.5">
               {ORDER.map(({ dir, label, Icon }) => (
-                <button key={dir} type="button" onClick={() => studio.order(dir)} className="flex items-center gap-2 rounded-lg border border-gold/20 px-2.5 py-2 text-xs hover:bg-ivory/10">
-                  <Icon className="size-4 text-gold" /> {label}
+                <button key={dir} type="button" onClick={() => studio.order(dir)} className="flex items-center gap-2 rounded-lg border border-accent/20 px-2.5 py-2 text-xs hover:bg-ink/10">
+                  <Icon className="size-4 text-accent" /> {label}
                 </button>
               ))}
             </div>
@@ -544,8 +544,8 @@ export function Toolbar({ studio }: { studio: Studio }) {
             </div>
             <div className="grid grid-cols-3 gap-1.5">
               {ALIGN.map(({ dir, label, Icon }) => (
-                <button key={dir} type="button" onClick={() => studio.align(dir)} className="flex items-center gap-1.5 rounded-lg border border-gold/20 px-2 py-2 text-xs hover:bg-ivory/10">
-                  <Icon className="size-4 shrink-0 text-gold" /> {label}
+                <button key={dir} type="button" onClick={() => studio.align(dir)} className="flex items-center gap-1.5 rounded-lg border border-accent/20 px-2 py-2 text-xs hover:bg-ink/10">
+                  <Icon className="size-4 shrink-0 text-accent" /> {label}
                 </button>
               ))}
             </div>
@@ -556,16 +556,16 @@ export function Toolbar({ studio }: { studio: Studio }) {
                 </div>
                 <div className="grid grid-cols-3 gap-1.5">
                   {ALIGN.map(({ dir, label, Icon }) => (
-                    <button key={dir} type="button" onClick={() => studio.alignSelection(dir)} className="flex items-center gap-1.5 rounded-lg border border-gold/20 px-2 py-2 text-xs hover:bg-ivory/10">
-                      <Icon className="size-4 shrink-0 text-gold" /> {label}
+                    <button key={dir} type="button" onClick={() => studio.alignSelection(dir)} className="flex items-center gap-1.5 rounded-lg border border-accent/20 px-2 py-2 text-xs hover:bg-ink/10">
+                      <Icon className="size-4 shrink-0 text-accent" /> {label}
                     </button>
                   ))}
                 </div>
                 <div className="mt-1.5 grid grid-cols-2 gap-1.5">
-                  <button type="button" disabled={objs.length < 3} onClick={() => studio.distribute('x')} className="rounded-lg border border-gold/20 px-2 py-2 text-xs hover:bg-ivory/10 disabled:opacity-35">
+                  <button type="button" disabled={objs.length < 3} onClick={() => studio.distribute('x')} className="rounded-lg border border-accent/20 px-2 py-2 text-xs hover:bg-ink/10 disabled:opacity-35">
                     Even gaps across
                   </button>
-                  <button type="button" disabled={objs.length < 3} onClick={() => studio.distribute('y')} className="rounded-lg border border-gold/20 px-2 py-2 text-xs hover:bg-ivory/10 disabled:opacity-35">
+                  <button type="button" disabled={objs.length < 3} onClick={() => studio.distribute('y')} className="rounded-lg border border-accent/20 px-2 py-2 text-xs hover:bg-ink/10 disabled:opacity-35">
                     Even gaps down
                   </button>
                 </div>
@@ -593,7 +593,7 @@ export function Toolbar({ studio }: { studio: Studio }) {
           )}
         </>
       )}
-      <span className="sticky right-0 ml-auto flex shrink-0 items-center gap-1 bg-[#22080F] pl-2 shadow-[-12px_0_12px_-4px_#22080F]">
+      <span className="sticky right-0 ml-auto flex shrink-0 items-center gap-1 bg-raised pl-2 shadow-[-12px_0_12px_-4px_var(--color-raised)]">
         {!locked && (
           <IconBtn label="Duplicate" onClick={() => void studio.duplicate()}>
             <Copy className="size-4" />

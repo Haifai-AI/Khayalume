@@ -4,7 +4,7 @@ const REACH = 340; // px beyond a panel's edge at which its border starts to cat
 
 /**
  * Writes the pointer position, local to every `.glass` panel near it, into
- * `--sx` / `--sy`. The CSS turns those into a gold light running along the
+ * `--sx` / `--sy`. The CSS turns those into a light running along the
  * panel's 1px border. All rects are read before any style is written, and the
  * work is batched to one pass per animation frame.
  */

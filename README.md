@@ -60,6 +60,8 @@ And the usual:
 - Guides (thirds, columns, grid, margins), 30 templates, multiple pages, resize to any size, undo and redo per page
 - **Transparent page** and export to PNG, JPG, WebP, PDF or SVG at up to 4×; transparent background; selection only; copy to the clipboard; every page as a `.zip`; and a project file that can be reopened
 - Designs save automatically in the browser (IndexedDB). There are no accounts and no server.
+- Two themes, white (default) and black. The tokens are in `src/index.css` (`ink`, `paper`, `panel`, `raised`, `accent`); `src/lib/theme.ts` switches them and remembers the choice in `localStorage`. `index.html` applies the saved theme before first paint.
+- `#login` and `#signup` (`src/components/Auth.tsx`) are finished pages with no service behind them. They validate what is typed, send nothing and store nothing, and say so on the page. `submit` in that file is where a real account service would be called.
 - Works with touch: tap to select, drag to move, pinch with two fingers to zoom and pan
 
 Not built: AI generation, stock photo or video libraries, video and animation, live multi-user collaboration, accounts and cloud storage, background removal. SVG export does not carry blend modes or curved text reliably.
@@ -67,5 +69,5 @@ Not built: AI generation, stock photo or video libraries, video and animation, l
 ## Notes
 
 - **Pricing is a statement of intent.** Only the free plan exists; nothing takes payment. The Studio and Team prices are placeholders.
-- The logo is `src/assets/logo-mask.png`, an alpha mask cut from the original calligraphy artwork. CSS fills it with a brushed-gold gradient.
+- The logo is `src/assets/logo-mask.png`, an alpha mask cut from the original calligraphy artwork. CSS fills it with the ink colour of the current theme.
 - `prefers-reduced-motion` is honoured: `MotionConfig reducedMotion="user"`, and CSS animations are neutralised.

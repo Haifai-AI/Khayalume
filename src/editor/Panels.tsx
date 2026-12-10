@@ -29,7 +29,7 @@ import { ColorGrid, Label, Range, Segmented, Switch } from './ui';
 
 export type PanelId = 'templates' | 'elements' | 'forge' | 'text' | 'uploads' | 'draw' | 'background' | 'layers' | 'batch';
 
-const tile = 'grid place-items-center rounded-xl border border-gold/15 bg-ivory/[0.04] text-ivory/85 transition-colors hover:border-gold/60 hover:bg-ivory/10';
+const tile = 'grid place-items-center rounded-xl border border-accent/15 bg-ink/[0.04] text-ink/85 transition-colors hover:border-accent/60 hover:bg-ink/10';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -53,13 +53,13 @@ export function TemplateTile({ t, onPick }: { t: Template; onPick: (t: Template)
   return (
     <button type="button" onClick={() => onPick(t)} className="group text-left">
       <span
-        className="block w-full overflow-hidden rounded-xl border border-gold/20 bg-ivory/5 transition-colors group-hover:border-gold"
+        className="block w-full overflow-hidden rounded-xl border border-accent/20 bg-ink/5 transition-colors group-hover:border-accent"
         style={{ aspectRatio: `${t.w} / ${t.h}`, maxHeight: 230 }}
       >
         {src && <img src={src} alt="" className="size-full object-cover" draggable={false} />}
       </span>
-      <span className="mt-1.5 block truncate text-xs font-medium text-ivory/90">{t.name}</span>
-      <span className="block truncate text-[11px] text-ivory/50">{t.tag}</span>
+      <span className="mt-1.5 block truncate text-xs font-medium text-ink/90">{t.name}</span>
+      <span className="block truncate text-[11px] text-ink/60">{t.tag}</span>
     </button>
   );
 }
@@ -73,12 +73,12 @@ export function useTemplateFilter() {
   const controls = (
     <div className="mb-3">
       <label className="relative mb-2 block">
-        <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-ivory/45" />
+        <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-ink/65" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search templates" aria-label="Search templates" className="ed-input h-10 w-full pl-8" />
       </label>
       <div className="flex flex-wrap gap-1.5">
         {['All', ...TEMPLATE_KINDS].map((k) => (
-          <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={`rounded-full border px-2.5 py-1 text-[11px] ${kind === k ? 'border-gold bg-gold/20 text-gold-light' : 'border-gold/20 text-ivory/75 hover:bg-ivory/10'}`}>
+          <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={`rounded-full border px-2.5 py-1 text-[11px] ${kind === k ? 'border-accent bg-accent/20 text-accent-hi' : 'border-accent/20 text-ink/75 hover:bg-ink/10'}`}>
             {k}
           </button>
         ))}
@@ -93,8 +93,8 @@ function TemplatesPanel({ studio, notify }: { studio: Studio; notify: (m: string
   return (
     <>
       {controls}
-      <p className="mb-3 text-xs leading-relaxed text-ivory/60">A template replaces what is on this page, scaled to fit. Undo brings your page back.</p>
-      {!list.length && <p className="text-xs text-ivory/55">No template matches that.</p>}
+      <p className="mb-3 text-xs leading-relaxed text-ink/60">A template replaces what is on this page, scaled to fit. Undo brings your page back.</p>
+      {!list.length && <p className="text-xs text-ink/65">No template matches that.</p>}
       <div className="grid grid-cols-2 items-start gap-3">
         {list.map((t) => (
           <TemplateTile
@@ -143,10 +143,10 @@ function ElementsPanel({ studio }: { studio: Studio }) {
   return (
     <>
       <label className="relative mb-4 block">
-        <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-ivory/45" />
+        <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-ink/65" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search shapes, ornaments, icons" aria-label="Search elements" className="ed-input h-10 w-full pl-8" />
       </label>
-      {empty && <p className="text-xs text-ivory/55">Nothing matches “{q}”. Try “star”, “arch” or “leaf”.</p>}
+      {empty && <p className="text-xs text-ink/65">Nothing matches “{q}”. Try “star”, “arch” or “leaf”.</p>}
       {SHAPE_GROUPS.map((group) => {
         const inGroup = shapes.filter((s) => s.group === group);
         if (!inGroup.length) return null;
@@ -154,7 +154,7 @@ function ElementsPanel({ studio }: { studio: Studio }) {
           <Section key={group} title={group}>
             <div className="grid grid-cols-5 gap-1.5">
               {inGroup.map((s) => (
-                <button key={s.id} type="button" title={s.name} aria-label={s.name} onClick={() => studio.addShape(s, s.stroke ? '#641C34' : undefined)} className={`${tile} aspect-square text-gold`}>
+                <button key={s.id} type="button" title={s.name} aria-label={s.name} onClick={() => studio.addShape(s, s.stroke ? '#641C34' : undefined)} className={`${tile} aspect-square text-accent`}>
                   <ShapePreview def={s} />
                 </button>
               ))}
@@ -193,7 +193,7 @@ function ElementsPanel({ studio }: { studio: Studio }) {
                 title={g.name}
                 aria-label={g.name}
                 onClick={() => void studio.addSvg(g.svg, g.name, '#641C34', 0.36)}
-                className={`${tile} aspect-square p-2 text-gold [&>svg]:size-full`}
+                className={`${tile} aspect-square p-2 text-accent [&>svg]:size-full`}
                 dangerouslySetInnerHTML={{ __html: g.svg }}
               />
             ))}
@@ -258,7 +258,7 @@ function ChartMaker({ studio }: { studio: Studio }) {
       <input aria-label="Numbers" value={numbers} onChange={(e) => setNumbers(e.target.value)} placeholder="Numbers, separated by commas" className="ed-input mt-2 h-9 w-full font-mono" />
       <input aria-label="Labels" value={labels} onChange={(e) => setLabels(e.target.value)} placeholder="Labels (optional)" className="ed-input mt-1.5 h-9 w-full" />
       <button type="button" disabled={!values.length} onClick={() => void studio.addChart(kind, values, labels.split(',').map((x) => x.trim()))} className={`${tile} mt-2 !flex h-10 w-full items-center justify-center gap-2 text-xs font-semibold disabled:opacity-40`}>
-        <ChartColumn className="size-4 text-gold" /> Add the chart
+        <ChartColumn className="size-4 text-accent" /> Add the chart
       </button>
     </Section>
   );
@@ -286,24 +286,24 @@ function ForgePanel({ studio }: { studio: Studio }) {
   };
   return (
     <>
-      <p className="mb-3 text-xs leading-relaxed text-ivory/60">Shapes drawn from a few numbers. Move a slider and the shape redraws. Select one on the page later and its sliders come back.</p>
+      <p className="mb-3 text-xs leading-relaxed text-ink/60">Shapes drawn from a few numbers. Move a slider and the shape redraws. Select one on the page later and its sliders come back.</p>
       {!selected && (
         <div className="mb-4 grid grid-cols-4 gap-1.5">
           {FORGE.map((f) => (
-            <button key={f.id} type="button" title={f.name} aria-label={f.name} aria-pressed={pick === f.id} onClick={() => setPick(f.id)} className={`${tile} aspect-square p-2 ${pick === f.id ? '!border-gold bg-gold/20 text-gold-light' : 'text-gold'}`}>
+            <button key={f.id} type="button" title={f.name} aria-label={f.name} aria-pressed={pick === f.id} onClick={() => setPick(f.id)} className={`${tile} aspect-square p-2 ${pick === f.id ? '!border-accent bg-accent/20 text-accent-hi' : 'text-accent'}`}>
               <ForgeThumb def={f} />
             </button>
           ))}
         </div>
       )}
-      <div className="mb-3 overflow-hidden rounded-2xl border border-gold/25 bg-[#F4ECDF]">
+      <div className="mb-3 overflow-hidden rounded-2xl border border-accent/25 bg-[#F4F4F2]">
         <svg viewBox="-10 -10 220 220" className="mx-auto block aspect-square w-full max-w-[230px]" role="img" aria-label={`${def.name} preview`}>
           {def.paint === 'fill' ? <path d={d} fill={selected ? '#641C34' : color} /> : <path d={d} fill="none" stroke={selected ? '#641C34' : color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />}
         </svg>
       </div>
       <div className="mb-1 flex items-center justify-between">
         <h3 className="font-display text-lg font-semibold leading-none">{def.name}</h3>
-        {selected && <span className="rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-gold-light">Editing the one on the page</span>}
+        {selected && <span className="rounded-full bg-accent/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent-hi">Editing the one on the page</span>}
       </div>
       {def.params.map((prm) => (
         <Range
@@ -320,11 +320,11 @@ function ForgePanel({ studio }: { studio: Studio }) {
       <div className="mt-2 flex gap-2">
         {def.seeded && (
           <button type="button" onClick={shuffle} className={`${tile} h-10 flex-1 gap-2 text-xs font-semibold`}>
-            <Dices className="size-4 text-gold" /> Shuffle
+            <Dices className="size-4 text-accent" /> Shuffle
           </button>
         )}
         {!selected && (
-          <button type="button" onClick={() => studio.addForge(def.id, values, seed, color)} className="btn-gold flex h-10 flex-[2] items-center justify-center gap-2 rounded-xl text-xs font-semibold">
+          <button type="button" onClick={() => studio.addForge(def.id, values, seed, color)} className="btn-main flex h-10 flex-[2] items-center justify-center gap-2 rounded-xl text-xs font-semibold">
             <Plus className="size-4" /> Add to page
           </button>
         )}
@@ -341,7 +341,7 @@ function ForgePanel({ studio }: { studio: Studio }) {
           </Section>
         </div>
       )}
-      <div className="mt-5 border-t border-gold/15 pt-4">
+      <div className="mt-5 border-t border-accent/15 pt-4">
         <ChartMaker studio={studio} />
       </div>
     </>
@@ -359,7 +359,7 @@ const STYLES: { label: string; font: string; css?: CSSProperties; props: Record<
   { label: 'Retro script', font: 'Pacifico', css: {}, props: { fontWeight: 400, fill: '#C2557A' } },
   { label: 'Editorial display', font: 'DM Serif Display', css: {}, props: { fontWeight: 400 } },
   { label: 'Gold leaf', font: 'Playfair Display', css: { fontWeight: 700, color: '#CDAA7D' }, props: { fontWeight: 700, fill: makeGradient(GRADIENTS[1]) } },
-  { label: 'Outlined', font: 'Poppins', css: { fontWeight: 700, WebkitTextStroke: '1px #FFF3E6', color: 'transparent' }, props: { fontWeight: 700, fill: 'rgba(0,0,0,0)', stroke: '#1A060D', strokeWidth: 3, paintFirst: 'stroke' } },
+  { label: 'Outlined', font: 'Poppins', css: { fontWeight: 700, WebkitTextStroke: '1px var(--color-ink)', color: 'transparent' }, props: { fontWeight: 700, fill: 'rgba(0,0,0,0)', stroke: '#1A060D', strokeWidth: 3, paintFirst: 'stroke' } },
   { label: 'mono_code', font: 'JetBrains Mono', css: { fontSize: 15 }, props: { fontWeight: 400 } },
   { label: 'خَيَالُوم', font: 'Aref Ruqaa', css: { fontSize: 26, fontWeight: 700 }, props: { fontWeight: 700, direction: 'rtl' } },
 ];
@@ -397,7 +397,7 @@ function TextPanel({ studio }: { studio: Studio }) {
           ))}
         </div>
       </Section>
-      <p className="text-[11px] leading-relaxed text-ivory/50">Double-click text on the page to type. On a tablet, select it and tap Edit.</p>
+      <p className="text-[11px] leading-relaxed text-ink/60">Double-click text on the page to type. On a tablet, select it and tap Edit.</p>
     </>
   );
 }
@@ -420,27 +420,27 @@ function UploadsPanel({ studio, notify }: { studio: Studio; notify: (m: string) 
         onDragOver={(e) => { e.preventDefault(); setOver(true); }}
         onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); void take(e.dataTransfer.files); }}
-        className={`flex w-full flex-col items-center gap-2 rounded-2xl border border-dashed px-4 py-7 text-center transition-colors ${over ? 'border-gold bg-gold/15' : 'border-gold/40 hover:bg-ivory/5'}`}
+        className={`flex w-full flex-col items-center gap-2 rounded-2xl border border-dashed px-4 py-7 text-center transition-colors ${over ? 'border-accent bg-accent/15' : 'border-accent/40 hover:bg-ink/5'}`}
       >
-        <Upload className="size-6 text-gold" />
-        <span className="text-sm font-semibold text-ivory">Upload images</span>
-        <span className="text-[11px] leading-snug text-ivory/55">PNG, JPG, SVG, WebP or GIF. You can also drop or paste an image straight onto the page.</span>
+        <Upload className="size-6 text-accent" />
+        <span className="text-sm font-semibold text-ink">Upload images</span>
+        <span className="text-[11px] leading-snug text-ink/65">PNG, JPG, SVG, WebP or GIF. You can also drop or paste an image straight onto the page.</span>
       </button>
       {studio.uploads.length > 0 && (
         <div className="mt-4 grid grid-cols-2 gap-2">
           {studio.uploads.map((id) => (
             <div key={id} className="group relative">
-              <button type="button" onClick={() => void studio.addImage(id)} aria-label="Add image to page" className="block aspect-square w-full overflow-hidden rounded-xl border border-gold/20 bg-[repeating-conic-gradient(#3a1320_0_25%,#2b0a16_0_50%)] bg-[length:16px_16px] hover:border-gold">
+              <button type="button" onClick={() => void studio.addImage(id)} aria-label="Add image to page" className="block aspect-square w-full overflow-hidden rounded-xl border border-accent/20 bg-[repeating-conic-gradient(#3a1320_0_25%,#2b0a16_0_50%)] bg-[length:16px_16px] hover:border-accent">
                 <img src={studio.assets[id]} alt="" className="size-full object-contain" draggable={false} />
               </button>
-              <button type="button" onClick={() => studio.removeUpload(id)} aria-label="Remove from uploads" className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-abyss/85 text-ivory/80 hover:text-ivory">
+              <button type="button" onClick={() => studio.removeUpload(id)} aria-label="Remove from uploads" className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-paper/85 text-ink/80 hover:text-ink">
                 <X className="size-3.5" />
               </button>
             </div>
           ))}
         </div>
       )}
-      <p className="mt-4 text-[11px] leading-relaxed text-ivory/50">Uploads are kept inside this browser with your design. Nothing is sent to a server.</p>
+      <p className="mt-4 text-[11px] leading-relaxed text-ink/60">Uploads are kept inside this browser with your design. Nothing is sent to a server.</p>
     </>
   );
 }
@@ -470,7 +470,7 @@ function DrawPanel({ studio }: { studio: Studio }) {
               key={p.id}
               type="button"
               onClick={() => { setPen(p.id); setWidth(p.width); }}
-              className={`${tile} flex-col gap-1.5 py-3 text-xs ${pen === p.id ? '!border-gold bg-gold/20 text-gold-light' : ''}`}
+              className={`${tile} flex-col gap-1.5 py-3 text-xs ${pen === p.id ? '!border-accent bg-accent/20 text-accent-hi' : ''}`}
             >
               <p.Icon className="size-5" />
               {p.name}
@@ -491,12 +491,12 @@ function DrawPanel({ studio }: { studio: Studio }) {
         <div className="mt-1.5">
           <Switch label="Also reflect each stroke" checked={studio.symmetry.mirror} onChange={(v) => studio.setSymmetry(studio.symmetry.folds, v)} />
         </div>
-        <p className="mt-1 text-[11px] leading-relaxed text-ivory/50">Every stroke is repeated around the middle of the page while you draw it. Eight with reflection is where mandalas start.</p>
+        <p className="mt-1 text-[11px] leading-relaxed text-ink/60">Every stroke is repeated around the middle of the page while you draw it. Eight with reflection is where mandalas start.</p>
       </Section>
       <Section title="Colour">
         <ColorGrid value={color} onChange={(c) => typeof c === 'string' && c && setColor(c)} />
       </Section>
-      <p className="text-[11px] leading-relaxed text-ivory/50">Draw with a mouse, finger or pencil. Each stroke becomes an object you can move, recolour or delete. Open another panel to stop drawing.</p>
+      <p className="text-[11px] leading-relaxed text-ink/60">Draw with a mouse, finger or pencil. Each stroke becomes an object you can move, recolour or delete. Open another panel to stop drawing.</p>
     </>
   );
 }
@@ -504,7 +504,7 @@ function DrawPanel({ studio }: { studio: Studio }) {
 // ───────────────────────── Page ─────────────────────────
 function MoodRow({ colors }: { colors: string[] }) {
   return (
-    <span className="flex h-7 overflow-hidden rounded-md border border-ivory/15">
+    <span className="flex h-7 overflow-hidden rounded-md border border-ink/15">
       {colors.map((c) => (
         <span key={c} className="flex-1" style={{ background: c }} />
       ))}
@@ -519,11 +519,11 @@ function PagePanel({ studio, notify }: { studio: Studio; notify: (m: string) => 
   return (
     <>
       <Section title="Page colour">
-        <div className="mb-2 rounded-xl border border-gold/20 px-3 py-1">
+        <div className="mb-2 rounded-xl border border-accent/20 px-3 py-1">
           <Switch label="Transparent page" checked={!studio.background} onChange={(on) => studio.setBackground(on ? '' : '#FFFFFF')} />
         </div>
         <ColorGrid value={studio.background} gradients onChange={(c) => studio.setBackground(c)} />
-        <p className="mt-2 text-[11px] leading-relaxed text-ivory/50">A transparent page shows as a checkerboard here. PNG and WebP exports keep it see-through.</p>
+        <p className="mt-2 text-[11px] leading-relaxed text-ink/60">A transparent page shows as a checkerboard here. PNG and WebP exports keep it see-through.</p>
       </Section>
       <Section title="Atmospheres">
         <div className="grid grid-cols-3 gap-2">
@@ -536,7 +536,7 @@ function PagePanel({ studio, notify }: { studio: Studio; notify: (m: string) => 
                 studio.addAtmosphere(m.colors, seed + i);
                 setSeed((n) => n + 1);
               }}
-              className="overflow-hidden rounded-xl border border-gold/20 text-left hover:border-gold"
+              className="overflow-hidden rounded-xl border border-accent/20 text-left hover:border-accent"
             >
               <span
                 className="block h-12"
@@ -545,11 +545,11 @@ function PagePanel({ studio, notify }: { studio: Studio; notify: (m: string) => 
                   backgroundImage: `radial-gradient(circle at 25% 30%, ${withAlpha(m.colors[2], 0.95)}, transparent 60%), radial-gradient(circle at 78% 68%, ${withAlpha(m.colors[3], 0.9)}, transparent 62%), radial-gradient(circle at 60% 10%, ${withAlpha(m.colors[1], 0.9)}, transparent 55%)`,
                 }}
               />
-              <span className="block truncate px-2 py-1 text-[11px] text-ivory/75">{m.name}</span>
+              <span className="block truncate px-2 py-1 text-[11px] text-ink/75">{m.name}</span>
             </button>
           ))}
         </div>
-        <p className="mt-2 text-[11px] leading-relaxed text-ivory/50">Soft patches of colour behind everything. Click the same one again for a different arrangement. It arrives locked; unlock it in Layers to move it.</p>
+        <p className="mt-2 text-[11px] leading-relaxed text-ink/60">Soft patches of colour behind everything. Click the same one again for a different arrangement. It arrives locked; unlock it in Layers to move it.</p>
       </Section>
       <Section title="Recolour the whole page">
         <div className="space-y-1.5">
@@ -561,28 +561,28 @@ function PagePanel({ studio, notify }: { studio: Studio; notify: (m: string) => 
                 studio.applyMood(m.colors);
                 notify(`Recoloured: ${m.name}`);
               }}
-              className="flex w-full items-center gap-2.5 rounded-lg border border-gold/15 p-1.5 text-left text-xs hover:border-gold/60 hover:bg-ivory/5"
+              className="flex w-full items-center gap-2.5 rounded-lg border border-accent/15 p-1.5 text-left text-xs hover:border-accent/60 hover:bg-ink/5"
             >
               <span className="w-24 shrink-0">
                 <MoodRow colors={m.colors} />
               </span>
-              <span className="truncate text-ivory/85">{m.name}</span>
+              <span className="truncate text-ink/85">{m.name}</span>
             </button>
           ))}
         </div>
-        <p className="mt-2 text-[11px] leading-relaxed text-ivory/50">Every colour on the page is swapped for one from the mood: dark stays dark, light stays light. Photos are left alone. One undo puts it back.</p>
+        <p className="mt-2 text-[11px] leading-relaxed text-ink/60">Every colour on the page is swapped for one from the mood: dark stays dark, light stays light. Photos are left alone. One undo puts it back.</p>
       </Section>
       {used.length > 0 && (
         <Section title="Swap one colour everywhere">
           <div className="grid grid-cols-8 gap-1.5">
             {used.map((c) => (
-              <button key={c} type="button" title={c} aria-label={`Swap ${c}`} aria-pressed={swap === c} onClick={() => setSwap(swap === c ? null : c)} style={{ background: c }} className={`aspect-square rounded-md border border-ivory/15 ${swap === c ? 'ring-2 ring-gold ring-offset-1 ring-offset-[#22080F]' : ''}`} />
+              <button key={c} type="button" title={c} aria-label={`Swap ${c}`} aria-pressed={swap === c} onClick={() => setSwap(swap === c ? null : c)} style={{ background: c }} className={`aspect-square rounded-md border border-ink/15 ${swap === c ? 'ring-2 ring-accent ring-offset-1 ring-offset-raised' : ''}`} />
             ))}
           </div>
           {swap ? (
-            <div className="mt-3 rounded-xl border border-gold/20 p-2.5">
-              <p className="mb-2 flex items-center gap-2 text-xs text-ivory/80">
-                <span className="size-4 rounded border border-ivory/20" style={{ background: swap }} /> <ArrowRight className="size-3.5 text-gold" /> pick its replacement
+            <div className="mt-3 rounded-xl border border-accent/20 p-2.5">
+              <p className="mb-2 flex items-center gap-2 text-xs text-ink/80">
+                <span className="size-4 rounded border border-ink/20" style={{ background: swap }} /> <ArrowRight className="size-3.5 text-accent" /> pick its replacement
               </p>
               <ColorGrid
                 value={swap}
@@ -595,7 +595,7 @@ function PagePanel({ studio, notify }: { studio: Studio; notify: (m: string) => 
               />
             </div>
           ) : (
-            <p className="mt-2 text-[11px] leading-relaxed text-ivory/50">These are the colours this page uses. Pick one to replace it wherever it appears.</p>
+            <p className="mt-2 text-[11px] leading-relaxed text-ink/60">These are the colours this page uses. Pick one to replace it wherever it appears.</p>
           )}
         </Section>
       )}
@@ -637,19 +637,19 @@ function BatchPanel({ studio, notify }: { studio: Studio; notify: (m: string) =>
   const missing = fields.filter((f) => !known.has(f.toLowerCase()));
   return (
     <>
-      <p className="mb-3 text-xs leading-relaxed text-ivory/60">
-        Make one page per person, product or date. Write a name in curly brackets in any text on this page, such as <span className="font-mono text-gold-light">{'{name}'}</span>, then paste a table whose first row holds the same names.
+      <p className="mb-3 text-xs leading-relaxed text-ink/60">
+        Make one page per person, product or date. Write a name in curly brackets in any text on this page, such as <span className="font-mono text-accent-hi">{'{name}'}</span>, then paste a table whose first row holds the same names.
       </p>
       <Section title="Placeholders on this page">
         {fields.length ? (
           <div className="flex flex-wrap gap-1.5">
             {fields.map((f) => (
-              <span key={f} className={`rounded-full border px-2.5 py-1 font-mono text-[11px] ${known.has(f.toLowerCase()) ? 'border-gold bg-gold/20 text-gold-light' : 'border-gold/25 text-ivory/75'}`}>{`{${f}}`}</span>
+              <span key={f} className={`rounded-full border px-2.5 py-1 font-mono text-[11px] ${known.has(f.toLowerCase()) ? 'border-accent bg-accent/20 text-accent-hi' : 'border-accent/25 text-ink/75'}`}>{`{${f}}`}</span>
             ))}
           </div>
         ) : (
           <div>
-            <p className="text-xs leading-relaxed text-ivory/55">None yet.</p>
+            <p className="text-xs leading-relaxed text-ink/65">None yet.</p>
             <button type="button" onClick={() => void studio.addText('heading', { text: '{name}' })} className={`${tile} mt-2 h-9 w-full text-xs font-semibold`}>
               Add a {'{name}'} text box to try it
             </button>
@@ -665,18 +665,18 @@ function BatchPanel({ studio, notify }: { studio: Studio; notify: (m: string) =>
           placeholder={'name, date\nNoor, 14 June\nSami, 21 June'}
           className="ed-input h-36 w-full resize-y py-2 font-mono leading-relaxed"
         />
-        <p className="mt-1.5 text-[11px] leading-relaxed text-ivory/50">Copy cells straight from a spreadsheet, or type commas between values.</p>
-        {rows.length > 0 && missing.length > 0 && fields.length > 0 && <p className="mt-1.5 text-[11px] leading-relaxed text-[#F5B8A8]">No column for {missing.map((m) => `{${m}}`).join(', ')}. Those will be left as they are.</p>}
+        <p className="mt-1.5 text-[11px] leading-relaxed text-ink/60">Copy cells straight from a spreadsheet, or type commas between values.</p>
+        {rows.length > 0 && missing.length > 0 && fields.length > 0 && <p className="mt-1.5 text-[11px] leading-relaxed text-warn">No column for {missing.map((m) => `{${m}}`).join(', ')}. Those will be left as they are.</p>}
       </Section>
       <button
         type="button"
         disabled={!rows.length || !fields.length}
         onClick={() => void studio.batchPages(rows).then((n) => notify(n ? `${n} page${n > 1 ? 's' : ''} added after this one` : 'Nothing to make'))}
-        className="btn-gold flex h-10 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold disabled:opacity-40"
+        className="btn-main flex h-10 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold disabled:opacity-40"
       >
         {rows.length ? `Make ${Math.min(rows.length, 200)} page${rows.length > 1 ? 's' : ''}` : 'Make pages'}
       </button>
-      <p className="mt-3 text-[11px] leading-relaxed text-ivory/50">This page stays as the master. Export with “All pages” to get every one as a file.</p>
+      <p className="mt-3 text-[11px] leading-relaxed text-ink/60">This page stays as the master. Export with “All pages” to get every one as a file.</p>
     </>
   );
 }
@@ -690,16 +690,16 @@ function layerLabel(o: FabricObject): string {
 function LayersPanel({ studio }: { studio: Studio }) {
   const layers = [...studio.objects()].reverse();
   const selected = new Set(studio.actives());
-  const iconBtn = 'grid size-7 shrink-0 place-items-center rounded-md text-ivory/60 hover:bg-ivory/10 hover:text-ivory';
-  if (!layers.length) return <p className="text-xs leading-relaxed text-ivory/55">This page is empty. Add text, shapes or images and they will be listed here, top layer first.</p>;
+  const iconBtn = 'grid size-7 shrink-0 place-items-center rounded-md text-ink/60 hover:bg-ink/10 hover:text-ink';
+  if (!layers.length) return <p className="text-xs leading-relaxed text-ink/65">This page is empty. Add text, shapes or images and they will be listed here, top layer first.</p>;
   return (
     <ul className="space-y-1">
       {layers.map((o) => {
         const Icon = o instanceof Textbox ? Type : o instanceof FabricImage ? ImageIcon : Shapes;
         return (
-          <li key={o.id} className={`flex items-center gap-1 rounded-lg border pl-1 pr-1 ${selected.has(o) ? 'border-gold/60 bg-gold/15' : 'border-transparent hover:bg-ivory/5'}`}>
-            <button type="button" onClick={() => studio.select([o])} className={`flex min-w-0 flex-1 items-center gap-2 py-2 pl-1.5 text-left text-[13px] ${o.visible ? 'text-ivory/90' : 'text-ivory/40'}`}>
-              <Icon className="size-4 shrink-0 text-gold/80" />
+          <li key={o.id} className={`flex items-center gap-1 rounded-lg border pl-1 pr-1 ${selected.has(o) ? 'border-accent/60 bg-accent/15' : 'border-transparent hover:bg-ink/5'}`}>
+            <button type="button" onClick={() => studio.select([o])} className={`flex min-w-0 flex-1 items-center gap-2 py-2 pl-1.5 text-left text-[13px] ${o.visible ? 'text-ink/90' : 'text-ink/65'}`}>
+              <Icon className="size-4 shrink-0 text-accent/80" />
               <span className="truncate">{layerLabel(o)}</span>
             </button>
             <button type="button" className={iconBtn} aria-label="Bring forward" title="Bring forward" onClick={() => { studio.select([o]); studio.order('forward'); }}>
@@ -709,7 +709,7 @@ function LayersPanel({ studio }: { studio: Studio }) {
               <ChevronDown className="size-4" />
             </button>
             <button type="button" className={iconBtn} aria-label={o.locked ? 'Unlock' : 'Lock'} title={o.locked ? 'Unlock' : 'Lock'} onClick={() => studio.toggleLock(o)}>
-              {o.locked ? <Lock className="size-3.5 text-gold" /> : <Unlock className="size-3.5" />}
+              {o.locked ? <Lock className="size-3.5 text-accent" /> : <Unlock className="size-3.5" />}
             </button>
             <button type="button" className={iconBtn} aria-label={o.visible ? 'Hide' : 'Show'} title={o.visible ? 'Hide' : 'Show'} onClick={() => studio.toggleVisible(o)}>
               {o.visible ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}

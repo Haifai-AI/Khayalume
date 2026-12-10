@@ -23,21 +23,21 @@ export function Questions() {
     <section id="questions" className="defer-paint relative px-4 py-20 sm:py-28">
       <div className="mx-auto grid max-w-[1180px] gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:gap-16">
         <motion.header variants={stagger(0.1)} initial="hidden" whileInView="show" viewport={inView}>
-          <motion.h2 variants={rise} className="text-balance font-display text-[clamp(2.4rem,5vw,4rem)] font-medium leading-[1] tracking-[-0.015em] text-ivory">
-            Fair <span className="gold-text italic">questions.</span>
+          <motion.h2 variants={rise} className="text-balance font-display text-[clamp(2.4rem,5vw,4rem)] font-medium leading-[1] tracking-[-0.015em] text-ink">
+            Fair <span className="accent-text italic">questions.</span>
           </motion.h2>
-          <motion.p variants={rise} className="mt-5 max-w-[360px] text-[16px] leading-[1.65] text-ivory/65">
+          <motion.p variants={rise} className="mt-5 max-w-[360px] text-[16px] leading-[1.65] text-ink/65">
             Straight answers, including the ones about what is missing.
           </motion.p>
         </motion.header>
-        <div className="border-t border-gold/15">
+        <div className="border-t border-accent/15">
           {QUESTIONS.map(([q, a], i) => (
-            <details key={q} className="faq group border-b border-gold/15" open={i === 0}>
-              <summary className="flex items-center justify-between gap-4 py-5 text-[18px] font-medium text-ivory transition-colors hover:text-gold-light">
+            <details key={q} className="faq group border-b border-accent/15" open={i === 0}>
+              <summary className="flex items-center justify-between gap-4 py-5 text-[18px] font-medium text-ink transition-colors hover:text-accent-hi">
                 {q}
-                <Plus className="faq-plus size-5 shrink-0 text-gold transition-transform duration-300" aria-hidden />
+                <Plus className="faq-plus size-5 shrink-0 text-accent transition-transform duration-300" aria-hidden />
               </summary>
-              <p className="max-w-[620px] pb-6 text-[16px] leading-[1.7] text-ivory/70">{a}</p>
+              <p className="max-w-[620px] pb-6 text-[16px] leading-[1.7] text-ink/70">{a}</p>
             </details>
           ))}
         </div>
@@ -50,20 +50,20 @@ export function Finale() {
   return (
     <section className="defer-paint relative px-4 pb-24 pt-10 sm:pb-32">
       <motion.div variants={stagger(0.1)} initial="hidden" whileInView="show" viewport={inView} className="glass glass-lite glass-deep relative mx-auto max-w-[1180px] overflow-hidden rounded-[36px] px-6 py-16 text-center sm:py-24">
-        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(50%_60%_at_50%_35%,rgba(205,170,125,0.16),transparent_70%)]" />
+        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(50%_60%_at_50%_35%,var(--ambient),transparent_70%)]" />
         <motion.div variants={rise} className="relative mx-auto w-fit">
           <LogoMark className="h-28 w-24 sm:h-36 sm:w-32" label="" />
         </motion.div>
-        <motion.h2 variants={rise} className="relative mt-6 font-display text-[clamp(2.6rem,6vw,4.8rem)] font-medium leading-[0.98] tracking-[-0.015em] text-ivory">
-          The page is <span className="gold-text italic">empty.</span>
+        <motion.h2 variants={rise} className="relative mt-6 font-display text-[clamp(2.6rem,6vw,4.8rem)] font-medium leading-[0.98] tracking-[-0.015em] text-ink">
+          The page is <span className="accent-text italic">empty.</span>
           <br />
           That is the good part.
         </motion.h2>
         <motion.div variants={rise} className="relative mt-9 flex flex-wrap items-center justify-center gap-3">
-          <a href="#workspace" className="btn-gold shimmer inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-[15px] font-semibold">
+          <a href="#workspace" className="btn-main shimmer inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-[15px] font-semibold">
             Open the editor <ArrowRight className="size-4" />
           </a>
-          <a href="#templates" className="inline-flex items-center gap-2 rounded-full border border-gold/30 px-6 py-3.5 text-[15px] font-medium text-ivory/90 transition-colors hover:border-gold/70 hover:bg-ivory/[0.05]">
+          <a href="#templates" className="inline-flex items-center gap-2 rounded-full border border-accent/30 px-6 py-3.5 text-[15px] font-medium text-ink/90 transition-colors hover:border-accent/70 hover:bg-ink/[0.05]">
             Or start from a template
           </a>
         </motion.div>
@@ -74,12 +74,12 @@ export function Finale() {
 
 export function Footer() {
   return (
-    <footer className="relative border-t border-gold/10 px-4 py-10">
-      <div className="mx-auto flex max-w-[1180px] flex-col items-center justify-between gap-6 text-sm text-ivory/50 sm:flex-row">
+    <footer className="relative border-t border-accent/10 px-4 py-10">
+      <div className="mx-auto flex max-w-[1180px] flex-col items-center justify-between gap-6 text-sm text-ink/60 sm:flex-row">
         <a href="#top" className="flex items-center gap-3">
           <LogoMark className="h-8 w-7" label="" />
-          <span className="font-display text-lg text-ivory/80">Khayalume</span>
-          <span lang="ar" dir="rtl" className="font-arabic text-gold/70">
+          <span className="font-display text-lg text-ink/80">Khayalume</span>
+          <span lang="ar" dir="rtl" className="font-arabic text-accent/70">
             خَيَالُوم
           </span>
         </a>
@@ -91,7 +91,7 @@ export function Footer() {
             ['Questions', '#questions'],
             ['The editor', '#workspace'],
           ].map(([label, href]) => (
-            <a key={href} href={href} className="transition-colors hover:text-gold">
+            <a key={href} href={href} className="transition-colors hover:text-accent">
               {label}
             </a>
           ))}

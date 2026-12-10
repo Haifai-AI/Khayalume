@@ -7,12 +7,21 @@ import { Tools } from './components/Tools';
 import { Gallery } from './components/Gallery';
 import { Pricing } from './components/Pricing';
 import { Finale, Footer, Questions } from './components/Finale';
+import { Auth } from './components/Auth';
 import { useGlassSpotlight } from './lib/useGlassSpotlight';
 
 // The design editor is a separate chunk: the homepage never pays for it.
 const Editor = lazy(() => import('./editor/Editor'));
 
-const isWorkspace = () => window.location.hash.startsWith('#workspace');
+type Route = 'home' | 'workspace' | 'login' | 'signup';
+
+const readRoute = (): Route => {
+  const hash = window.location.hash;
+  if (hash.startsWith('#workspace')) return 'workspace';
+  if (hash === '#login') return 'login';
+  if (hash === '#signup') return 'signup';
+  return 'home';
+};
 
 function Home() {
   useGlassSpotlight();
@@ -22,7 +31,7 @@ function Home() {
       <CursorLight />
       <a
         href="#studio"
-        className="sr-only z-[100] rounded-full bg-gold px-4 py-2 text-velvet focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+        className="sr-only z-[100] rounded-full bg-accent px-4 py-2 text-paper focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
       >
         Skip to content
       </a>
@@ -44,39 +53,50 @@ function Home() {
 
 function EditorLoading() {
   return (
-    <div className="fixed inset-0 grid place-items-center bg-abyss" role="status" aria-live="polite">
+    <div className="fixed inset-0 grid place-items-center bg-paper" role="status" aria-live="polite">
       <div className="flex flex-col items-center gap-5">
         <LogoMark className="h-20 w-16 animate-pulse" label="" />
-        <p className="font-display text-xl italic text-ivory/80">Getting the editor ready…</p>
+        <p className="font-display text-xl italic text-ink/80">Getting the editor ready…</p>
       </div>
     </div>
   );
 }
 
 export default function App() {
-  const [workspace, setWorkspace] = useState(isWorkspace);
+  const [route, setRoute] = useState(readRoute);
 
   useEffect(() => {
-    const onHash = () => setWorkspace(isWorkspace());
+    const onHash = () => setRoute(readRoute());
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  // Coming back from the editor lands at the top of the homepage, not mid-scroll.
-  const wasWorkspace = useRef(workspace);
+  // Arriving on the homepage from another page: go to the section the link named, or the top.
+  const last = useRef(route);
   useEffect(() => {
-    if (wasWorkspace.current && !workspace) window.scrollTo(0, 0);
-    wasWorkspace.current = workspace;
-  }, [workspace]);
+    if (route === 'home' && last.current !== 'home') {
+      const target = document.getElementById(window.location.hash.slice(1));
+      // Sections below the fold have estimated heights until they are drawn, so settle twice.
+      const go = () => target?.scrollIntoView({ behavior: 'instant' });
+      if (target && target.id !== 'top') {
+        go();
+        requestAnimationFrame(() => requestAnimationFrame(go));
+      }
+      else window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+    last.current = route;
+  }, [route]);
 
   return (
     <MotionConfig reducedMotion="user">
-      {workspace ? (
+      {route === 'workspace' ? (
         <Suspense fallback={<EditorLoading />}>
           <Editor />
         </Suspense>
-      ) : (
+      ) : route === 'home' ? (
         <Home />
+      ) : (
+        <Auth mode={route} />
       )}
     </MotionConfig>
   );

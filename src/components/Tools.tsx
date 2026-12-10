@@ -21,9 +21,9 @@ function ForgeDemo() {
   };
   return (
     <div>
-      <div className="grid place-items-center rounded-2xl bg-[#F6EFE3] p-4">
+      <div className="grid place-items-center rounded-2xl bg-[#F4F4F2] p-4">
         <svg viewBox="-4 -4 208 208" className="aspect-square w-full max-w-[340px]" role="img" aria-label={`${def.name}, drawn from the sliders below`}>
-          {def.paint === 'fill' ? <path d={d} fill="#641C34" /> : <path d={d} fill="none" stroke="#641C34" strokeWidth={1.3} strokeLinejoin="round" strokeLinecap="round" />}
+          {def.paint === 'fill' ? <path d={d} fill="#151515" /> : <path d={d} fill="none" stroke="#151515" strokeWidth={1.3} strokeLinejoin="round" strokeLinecap="round" />}
         </svg>
       </div>
       <div className="mt-4 flex flex-wrap gap-1.5">
@@ -36,9 +36,9 @@ function ForgeDemo() {
       <div className="mt-4 space-y-3">
         {def.params.slice(0, 3).map((p) => (
           <label key={p.key} className="block">
-            <span className="mb-1.5 flex justify-between text-[13px] text-ivory/70">
+            <span className="mb-1.5 flex justify-between text-[13px] text-ink/70">
               {p.label}
-              <span className="font-mono text-[12px] text-gold-light">{Math.round(values[p.key] * 100) / 100}</span>
+              <span className="font-mono text-[12px] text-accent-hi">{Math.round(values[p.key] * 100) / 100}</span>
             </span>
             <input type="range" className="home-range" min={p.min} max={p.max} step={p.step ?? 1} value={values[p.key]} onChange={(e) => setValues((v) => ({ ...v, [p.key]: +e.target.value }))} />
           </label>
@@ -102,7 +102,7 @@ function MirrorDemo() {
     ctx.lineWidth = 5;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#641C34';
+    ctx.strokeStyle = '#151515';
     for (const s of strokes.current) paintStroke(ctx, s, n, SIZE);
     if (live.current) paintStroke(ctx, live.current, n, SIZE);
   };
@@ -135,7 +135,7 @@ function MirrorDemo() {
 
   return (
     <div>
-      <div className="relative grid place-items-center rounded-2xl bg-[#F6EFE3] p-4">
+      <div className="relative grid place-items-center rounded-2xl bg-[#F4F4F2] p-4">
         <canvas
           ref={ref}
           width={SIZE}
@@ -148,10 +148,10 @@ function MirrorDemo() {
           role="img"
           aria-label="A drawing surface. Each stroke is repeated around the centre."
         />
-        {!drawn && <p className="pointer-events-none absolute bottom-6 rounded-full bg-[#2B0A16]/85 px-3 py-1 text-[12px] text-ivory/90">Draw here with a finger or the mouse</p>}
+        {!drawn && <p className="pointer-events-none absolute bottom-6 rounded-full bg-[#151515]/85 px-3 py-1 text-[12px] text-white">Draw here with a finger or the mouse</p>}
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 text-[13px] text-ivory/60">Repeats</span>
+        <span className="mr-1 text-[13px] text-ink/60">Repeats</span>
         {[4, 6, 8, 12, 16].map((n) => (
           <button key={n} type="button" aria-pressed={n === folds} onClick={() => setFolds(n)} className="chip !px-3">
             {n}
@@ -182,7 +182,7 @@ function MoodDemo() {
   const ease = { transition: 'fill 0.5s, stroke 0.5s' };
   return (
     <div>
-      <div className="grid place-items-center rounded-2xl bg-[#F6EFE3] p-4">
+      <div className="grid place-items-center rounded-2xl bg-[#F4F4F2] p-4">
         <svg viewBox="0 0 300 300" className="aspect-square w-full max-w-[340px] rounded-xl" role="img" aria-label={`A small poster in the ${name} palette`}>
           <rect width="300" height="300" fill={paper} style={ease} />
           <circle cx="112" cy="112" r="78" fill={mid} style={ease} />
@@ -229,21 +229,21 @@ function BatchDemo() {
     .slice(0, 6);
   return (
     <div>
-      <div className="rounded-2xl bg-[#F6EFE3] p-4">
+      <div className="rounded-2xl bg-[#F4F4F2] p-4">
         <div className="grid min-h-[230px] grid-cols-2 content-center gap-3 sm:grid-cols-3">
-          {names.length === 0 && <p className="col-span-full text-center text-sm text-[#641C34]/70">Type a name below.</p>}
+          {names.length === 0 && <p className="col-span-full text-center text-sm text-[#151515]/70">Type a name below.</p>}
           {names.map((n, i) => (
-            <div key={`${n}-${i}`} className="rounded-lg bg-[#2B0A16] px-3 pb-3 pt-2.5 text-center shadow-[0_8px_16px_-8px_rgba(26,6,13,0.7)]">
-              <p className="text-[8px] font-bold uppercase tracking-[0.3em] text-[#CDAA7D]">Admit one</p>
-              <p className="mt-1.5 truncate font-display text-[22px] font-semibold leading-tight text-[#FFF3E6]">{n}</p>
-              <p className="mt-1 border-t border-[#CDAA7D]/40 pt-1 font-mono text-[9px] text-[#CDAA7D]">Seat {String.fromCharCode(65 + (i % 6))}{i + 11}</p>
+            <div key={`${n}-${i}`} className="rounded-lg bg-[#151515] px-3 pb-3 pt-2.5 text-center shadow-[0_8px_16px_-8px_rgba(0,0,0,0.6)]">
+              <p className="text-[8px] font-bold uppercase tracking-[0.3em] text-[#BDBDBA]">Admit one</p>
+              <p className="mt-1.5 truncate font-display text-[22px] font-semibold leading-tight text-white">{n}</p>
+              <p className="mt-1 border-t border-white/25 pt-1 font-mono text-[9px] text-[#BDBDBA]">Seat {String.fromCharCode(65 + (i % 6))}{i + 11}</p>
             </div>
           ))}
         </div>
       </div>
       <label className="mt-4 block">
-        <span className="mb-1.5 block text-[13px] text-ivory/70">Names, separated by commas</span>
-        <input value={text} onChange={(e) => setText(e.target.value)} className="h-11 w-full rounded-xl border border-gold/25 bg-abyss/60 px-3.5 text-[16px] text-ivory outline-none focus:border-gold" />
+        <span className="mb-1.5 block text-[13px] text-ink/70">Names, separated by commas</span>
+        <input value={text} onChange={(e) => setText(e.target.value)} className="h-11 w-full rounded-xl border border-accent/25 bg-paper/60 px-3.5 text-[16px] text-ink outline-none focus:border-accent" />
       </label>
     </div>
   );
@@ -254,8 +254,8 @@ function Tool({ title, children, demo, flip }: { title: string; children: ReactN
   return (
     <motion.article variants={rise} className="grid items-center gap-8 md:grid-cols-2 md:gap-14">
       <div className={flip ? 'md:order-2' : ''}>
-        <h3 className="font-display text-[clamp(1.9rem,3.4vw,2.7rem)] font-medium leading-[1.05] text-ivory">{title}</h3>
-        <div className="mt-4 max-w-[460px] space-y-3 text-[16px] leading-[1.65] text-ivory/70">{children}</div>
+        <h3 className="font-display text-[clamp(1.9rem,3.4vw,2.7rem)] font-medium leading-[1.05] text-ink">{title}</h3>
+        <div className="mt-4 max-w-[460px] space-y-3 text-[16px] leading-[1.65] text-ink/70">{children}</div>
       </div>
       <div className="glass glass-lite rounded-[28px] p-4 sm:p-5">{demo}</div>
     </motion.article>
@@ -280,10 +280,10 @@ export function Tools() {
     <section id="tools" className="relative px-4 py-20 sm:py-28">
       <div className="mx-auto max-w-[1180px]">
         <motion.header variants={stagger(0.1)} initial="hidden" whileInView="show" viewport={inView} className="max-w-[680px]">
-          <motion.h2 variants={rise} className="text-balance font-display text-[clamp(2.4rem,5vw,4rem)] font-medium leading-[1] tracking-[-0.015em] text-ivory">
-            Four tools the others <span className="gold-text italic">leave out.</span>
+          <motion.h2 variants={rise} className="text-balance font-display text-[clamp(2.4rem,5vw,4rem)] font-medium leading-[1] tracking-[-0.015em] text-ink">
+            Four tools the others <span className="accent-text italic">leave out.</span>
           </motion.h2>
-          <motion.p variants={rise} className="mt-5 text-[17px] leading-[1.65] text-ivory/70">
+          <motion.p variants={rise} className="mt-5 text-[17px] leading-[1.65] text-ink/70">
             Most online editors are a template library with a text box. That part is here too. These four are the reason to try this one. Each of them is running on this page, so have a go.
           </motion.p>
         </motion.header>
@@ -303,25 +303,25 @@ export function Tools() {
           </Tool>
           <Tool title="One design, a page per person" demo={<BatchDemo />} flip>
             <p>
-              Write <code className="rounded bg-ivory/10 px-1.5 py-0.5 font-mono text-[0.85em] text-gold-light">{'{name}'}</code> on a certificate, a ticket or a place card. Paste a list from a spreadsheet. You get a finished page for every row.
+              Write <code className="rounded bg-ink/10 px-1.5 py-0.5 font-mono text-[0.85em] text-accent-hi">{'{name}'}</code> on a certificate, a ticket or a place card. Paste a list from a spreadsheet. You get a finished page for every row.
             </p>
             <p>Forty name badges take about as long as one.</p>
           </Tool>
         </motion.div>
 
-        <motion.div variants={stagger(0.04)} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.1 }} className="mt-24 border-t border-gold/15 pt-12 sm:mt-32">
-          <motion.h3 variants={rise} className="font-display text-[clamp(1.8rem,3vw,2.4rem)] font-medium text-ivory">
+        <motion.div variants={stagger(0.04)} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.1 }} className="mt-24 border-t border-accent/15 pt-12 sm:mt-32">
+          <motion.h3 variants={rise} className="font-display text-[clamp(1.8rem,3vw,2.4rem)] font-medium text-ink">
             And the ordinary things, done properly
           </motion.h3>
           <dl className="mt-8 grid gap-x-12 gap-y-7 sm:grid-cols-2">
             {REST.map(([term, detail]) => (
               <motion.div key={term} variants={rise}>
-                <dt className="text-[16px] font-semibold text-ivory">{term}</dt>
-                <dd className="mt-1 text-[15px] leading-[1.6] text-ivory/60">{detail}</dd>
+                <dt className="text-[16px] font-semibold text-ink">{term}</dt>
+                <dd className="mt-1 text-[15px] leading-[1.6] text-ink/60">{detail}</dd>
               </motion.div>
             ))}
           </dl>
-          <motion.a variants={rise} href="#workspace" className="mt-10 inline-flex items-center gap-2 text-[15px] font-semibold text-gold-light underline decoration-gold/40 underline-offset-[6px] hover:decoration-gold">
+          <motion.a variants={rise} href="#workspace" className="mt-10 inline-flex items-center gap-2 text-[15px] font-semibold text-accent-hi underline decoration-accent/40 underline-offset-[6px] hover:decoration-accent">
             Try them on a blank page <ArrowRight className="size-4" />
           </motion.a>
         </motion.div>

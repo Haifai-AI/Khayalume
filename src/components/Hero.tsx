@@ -23,11 +23,11 @@ export function Hero() {
     <section id="studio" className="relative px-4 pb-16 pt-28 sm:pt-36 lg:pb-24">
       <div className="mx-auto grid max-w-[1180px] items-center gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-10">
         <div>
-          <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: EASE, delay: 0.1 }} className="flex items-center gap-3 text-[13px] text-ivory/70">
-            <span lang="ar" dir="rtl" className="font-arabic text-2xl leading-none text-gold">
+          <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: EASE, delay: 0.1 }} className="flex items-center gap-3 text-[13px] text-ink/70">
+            <span lang="ar" dir="rtl" className="font-arabic text-2xl leading-none text-accent">
               خَيَالُوم
             </span>
-            <span className="h-px w-8 bg-gold/50" aria-hidden />
+            <span className="h-px w-8 bg-accent/50" aria-hidden />
             A design editor that lives in a browser tab
           </motion.p>
 
@@ -35,28 +35,28 @@ export function Hero() {
             initial={{ opacity: 0, y: 22 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, ease: EASE, delay: 0.18 }}
-            className="mt-6 font-display text-[clamp(2.9rem,9vw,4.6rem)] lg:text-[clamp(3.2rem,5.3vw,4.8rem)] font-medium leading-[0.96] tracking-[-0.02em] text-ivory"
+            className="mt-6 font-display text-[clamp(2.9rem,9vw,4.6rem)] lg:text-[clamp(3.2rem,5.3vw,4.8rem)] font-medium leading-[0.96] tracking-[-0.02em] text-ink"
           >
             Imagination,
             <br />
-            <span className="whitespace-nowrap">with the <span className="gold-text italic">lights on.</span></span>
+            <span className="whitespace-nowrap">with the <span className="accent-text italic">lights on.</span></span>
           </motion.h1>
 
-          <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE, delay: 0.3 }} className="mt-7 max-w-[520px] text-[17px] leading-[1.65] text-ivory/75">
-            <em className="font-display text-[1.15em] not-italic text-ivory">Khayal</em> is Arabic for imagination. <em className="font-display text-[1.15em] not-italic text-ivory">Lume</em> is light. Put them together and you get a place to make
+          <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE, delay: 0.3 }} className="mt-7 max-w-[520px] text-[17px] leading-[1.65] text-ink/75">
+            <em className="font-display text-[1.15em] not-italic text-ink">Khayal</em> is Arabic for imagination. <em className="font-display text-[1.15em] not-italic text-ink">Lume</em> is light. Put them together and you get a place to make
             posters, slides, cards, labels and page mock-ups, with a few drawing tools the usual template editors never got round to.
           </motion.p>
 
           <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE, delay: 0.4 }} className="mt-9 flex flex-wrap items-center gap-3">
-            <a href="#workspace" className="btn-gold shimmer inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-[15px] font-semibold">
+            <a href="#workspace" className="btn-main shimmer inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-[15px] font-semibold">
               Open the editor <ArrowRight className="size-4" strokeWidth={2.2} />
             </a>
-            <a href="#templates" className="inline-flex items-center gap-2 rounded-full border border-gold/30 px-6 py-3.5 text-[15px] font-medium text-ivory/90 transition-colors hover:border-gold/70 hover:bg-ivory/[0.05]">
+            <a href="#templates" className="inline-flex items-center gap-2 rounded-full border border-accent/30 px-6 py-3.5 text-[15px] font-medium text-ink/90 transition-colors hover:border-accent/70 hover:bg-ink/[0.05]">
               Look at the templates
             </a>
           </motion.div>
 
-          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8, delay: 0.6 }} className="mt-6 text-[13px] leading-relaxed text-ivory/50">
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8, delay: 0.6 }} className="mt-6 text-[13px] leading-relaxed text-ink/60">
             No sign-up and nothing to install. Your work is saved on your own device. Built around the iPad, fine on a laptop.
           </motion.p>
         </div>
@@ -85,7 +85,7 @@ export function Hero() {
               );
             })}
           </div>
-          <p className="mt-4 text-center text-[13px] text-ivory/50">Six of the thirty templates. Pick one up and it opens in the editor.</p>
+          <p className="mt-4 text-center text-[13px] text-ink/60">Six of the thirty templates. Pick one up and it opens in the editor.</p>
         </motion.div>
       </div>
     </section>

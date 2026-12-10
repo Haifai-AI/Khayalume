@@ -33,7 +33,7 @@ export function IconBtn({
       disabled={disabled}
       onClick={onClick}
       className={`flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-30 ${
-        active ? 'bg-gold/25 text-gold-light' : 'text-ivory/85 hover:bg-ivory/10 hover:text-ivory'
+        active ? 'bg-accent/25 text-accent-hi' : 'text-ink/85 hover:bg-ink/10 hover:text-ink'
       } ${className}`}
     >
       {children}
@@ -41,7 +41,7 @@ export function IconBtn({
   );
 }
 
-export const Divider = () => <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-gold/20" />;
+export const Divider = () => <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-accent/20" />;
 
 /**
  * A button with a floating panel. The panel is portalled to <body> and positioned with fixed
@@ -124,7 +124,7 @@ export function Popover({
           setOpen(!open);
         }}
         className={`flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-medium transition-colors ${
-          open ? 'bg-gold/25 text-gold-light' : 'text-ivory/85 hover:bg-ivory/10 hover:text-ivory'
+          open ? 'bg-accent/25 text-accent-hi' : 'text-ink/85 hover:bg-ink/10 hover:text-ink'
         } ${buttonClass}`}
       >
         {button}
@@ -137,7 +137,7 @@ export function Popover({
             role="dialog"
             aria-label={label}
             style={{ left: pos.left, top: pos.top, bottom: pos.bottom, width: pos.width, maxHeight: pos.maxH }}
-            className="ed-scroll fixed z-[80] overflow-y-auto rounded-2xl border border-gold/25 bg-[#2A0B16] p-3 text-ivory shadow-[0_24px_60px_-12px_rgba(0,0,0,0.8)]"
+            className="ed-scroll fixed z-[80] overflow-y-auto rounded-2xl border border-accent/25 bg-raised p-3 text-ink shadow-[var(--pop-shadow)]"
           >
             {typeof children === 'function' ? children(close) : children}
           </div>,
@@ -148,15 +148,15 @@ export function Popover({
 }
 
 export function Label({ children }: { children: ReactNode }) {
-  return <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-gold/80">{children}</p>;
+  return <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-accent/80">{children}</p>;
 }
 
 export function Switch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="flex w-full items-center justify-between gap-3 py-1.5 text-left text-xs text-ivory/85">
+    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="flex w-full items-center justify-between gap-3 py-1.5 text-left text-xs text-ink/85">
       {label}
-      <span className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${checked ? 'bg-gold' : 'bg-ivory/20'}`}>
-        <span className={`absolute top-0.5 size-4 rounded-full bg-white transition-all ${checked ? 'left-[18px]' : 'left-0.5'}`} />
+      <span className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${checked ? 'bg-accent' : 'bg-ink/20'}`}>
+        <span className={`absolute top-0.5 size-4 rounded-full bg-paper shadow-sm transition-all ${checked ? 'left-[18px]' : 'left-0.5'}`} />
       </span>
     </button>
   );
@@ -171,7 +171,7 @@ export function Segmented<T extends string | number>({ value, options, onChange,
           type="button"
           aria-pressed={value === o.id}
           onClick={() => onChange(o.id)}
-          className={`rounded-lg border px-1.5 py-1.5 text-xs ${value === o.id ? 'border-gold bg-gold/20 text-gold-light' : 'border-gold/20 hover:bg-ivory/10'}`}
+          className={`rounded-lg border px-1.5 py-1.5 text-xs ${value === o.id ? 'border-accent bg-accent/20 text-accent-hi' : 'border-accent/20 hover:bg-ink/10'}`}
         >
           {o.label}
         </button>
@@ -183,7 +183,7 @@ export function Segmented<T extends string | number>({ value, options, onChange,
 /** A small labelled number box that applies on Enter or when it loses focus. */
 export function NumberField({ label, value, onCommit, suffix }: { label: string; value: number; onCommit: (v: number) => void; suffix?: string }) {
   return (
-    <label className="flex items-center gap-1.5 rounded-lg border border-gold/20 bg-abyss/50 pl-2 text-[11px] text-ivory/55 focus-within:border-gold">
+    <label className="flex items-center gap-1.5 rounded-lg border border-accent/20 bg-paper/50 pl-2 text-[11px] text-ink/65 focus-within:border-accent">
       {label}
       <input
         key={value}
@@ -195,7 +195,7 @@ export function NumberField({ label, value, onCommit, suffix }: { label: string;
           if (Number.isFinite(v) && v !== value) onCommit(v);
         }}
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-        className="h-8 w-full min-w-0 bg-transparent pr-1 text-right font-mono text-[12px] text-ivory outline-none"
+        className="h-8 w-full min-w-0 bg-transparent pr-1 text-right font-mono text-[12px] text-ink outline-none"
       />
       {suffix && <span className="pr-2">{suffix}</span>}
     </label>
@@ -222,9 +222,9 @@ export function Range({
 }) {
   return (
     <label className="block py-1.5">
-      <span className="mb-1.5 flex items-center justify-between text-xs text-ivory/80">
+      <span className="mb-1.5 flex items-center justify-between text-xs text-ink/80">
         {label}
-        <span className="font-mono text-[11px] text-gold-light">{format(value)}</span>
+        <span className="font-mono text-[11px] text-accent-hi">{format(value)}</span>
       </span>
       <input
         type="range"
@@ -275,7 +275,7 @@ export function ColorGrid({
             title="None"
             aria-label="No colour"
             onClick={() => onChange('', true)}
-            className={`grid aspect-square place-items-center rounded-md border border-gold/30 text-ivory/70 hover:border-gold ${!value ? 'ring-2 ring-gold' : ''}`}
+            className={`grid aspect-square place-items-center rounded-md border border-accent/30 text-ink/70 hover:border-accent ${!value ? 'ring-2 ring-accent' : ''}`}
           >
             <Ban className="size-3.5" />
           </button>
@@ -288,14 +288,14 @@ export function ColorGrid({
             aria-label={`Colour ${c}`}
             onClick={() => onChange(c, true)}
             style={{ background: c }}
-            className={`aspect-square rounded-md border border-ivory/15 transition-transform hover:scale-110 ${
-              typeof value === 'string' && value.toLowerCase() === c.toLowerCase() ? 'ring-2 ring-gold ring-offset-1 ring-offset-[#2A0B16]' : ''
+            className={`aspect-square rounded-md border border-ink/15 transition-transform hover:scale-110 ${
+              typeof value === 'string' && value.toLowerCase() === c.toLowerCase() ? 'ring-2 ring-accent ring-offset-1 ring-offset-raised' : ''
             }`}
           />
         ))}
       </div>
       <div className="mt-2.5 flex items-center gap-2">
-        <label className="relative grid size-9 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-lg border border-gold/30" title="Custom colour">
+        <label className="relative grid size-9 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-lg border border-accent/30" title="Custom colour">
           <span className="absolute inset-0 bg-[conic-gradient(from_0deg,#f43f5e,#f59e0b,#84cc16,#14b8a6,#3b82f6,#a855f7,#f43f5e)]" />
           <span className="relative size-4 rounded-full border-2 border-white" style={{ background: solid }} />
           <input
@@ -313,7 +313,7 @@ export function ColorGrid({
             title="Pick a colour from the page"
             aria-label="Pick a colour from the page"
             onClick={() => void studio.pickColor().then((c) => c && onChange(c, true))}
-            className="grid size-9 shrink-0 place-items-center rounded-lg border border-gold/30 text-ivory/85 hover:bg-ivory/10"
+            className="grid size-9 shrink-0 place-items-center rounded-lg border border-accent/30 text-ink/85 hover:bg-ink/10"
           >
             <Pipette className="size-4" />
           </button>
@@ -335,7 +335,7 @@ export function ColorGrid({
           </div>
           <div className="grid grid-cols-8 gap-1.5">
             {used.map((c) => (
-              <button key={c} type="button" title={c} aria-label={`Colour ${c}`} onClick={() => onChange(c, true)} style={{ background: c }} className="aspect-square rounded-md border border-ivory/15 transition-transform hover:scale-110" />
+              <button key={c} type="button" title={c} aria-label={`Colour ${c}`} onClick={() => onChange(c, true)} style={{ background: c }} className="aspect-square rounded-md border border-ink/15 transition-transform hover:scale-110" />
             ))}
           </div>
         </>
@@ -354,7 +354,7 @@ export function ColorGrid({
                 aria-label={`${g.name} gradient`}
                 onClick={() => onChange(makeGradient(g), true)}
                 style={{ background: g.radial ? `radial-gradient(circle, ${g.stops.join(', ')})` : `linear-gradient(${g.angle}deg, ${g.stops.join(', ')})` }}
-                className="aspect-square rounded-md border border-ivory/15 transition-transform hover:scale-110"
+                className="aspect-square rounded-md border border-ink/15 transition-transform hover:scale-110"
               />
             ))}
           </div>
@@ -373,7 +373,7 @@ function GradientEditor({ value, solid, onChange }: { value: unknown; solid: str
       <button
         type="button"
         onClick={() => onChange(makeGradient({ stops: [solid, '#FFF3E6'], angle: 135 }), true)}
-        className="mt-2.5 w-full rounded-lg border border-gold/25 py-1.5 text-xs hover:bg-ivory/10"
+        className="mt-2.5 w-full rounded-lg border border-accent/25 py-1.5 text-xs hover:bg-ink/10"
       >
         Build my own gradient
       </button>
@@ -383,8 +383,8 @@ function GradientEditor({ value, solid, onChange }: { value: unknown; solid: str
   const setStop = (i: number, patch: Partial<{ color: string; offset: number }>, done: boolean) =>
     apply({ ...spec, stops: spec.stops.map((st, k) => (k === i ? { ...st, ...patch } : st)) }, done);
   return (
-    <div className="mt-3 rounded-xl border border-gold/20 p-2.5">
-      <div className="mb-2 h-6 rounded-md border border-ivory/15" style={{ background: fillCss(value) }} />
+    <div className="mt-3 rounded-xl border border-accent/20 p-2.5">
+      <div className="mb-2 h-6 rounded-md border border-ink/15" style={{ background: fillCss(value) }} />
       <Segmented
         value={spec.radial ? 'radial' : 'linear'}
         options={[
@@ -397,7 +397,7 @@ function GradientEditor({ value, solid, onChange }: { value: unknown; solid: str
       <div className="mt-1 space-y-1.5">
         {spec.stops.map((st, i) => (
           <div key={i} className="flex items-center gap-2">
-            <label className="relative size-7 shrink-0 cursor-pointer overflow-hidden rounded-md border border-ivory/25" style={{ background: st.color }}>
+            <label className="relative size-7 shrink-0 cursor-pointer overflow-hidden rounded-md border border-ink/25" style={{ background: st.color }}>
               <input
                 type="color"
                 aria-label={`Stop ${i + 1} colour`}
@@ -424,7 +424,7 @@ function GradientEditor({ value, solid, onChange }: { value: unknown; solid: str
               aria-label={`Remove stop ${i + 1}`}
               disabled={spec.stops.length <= 2}
               onClick={() => apply({ ...spec, stops: spec.stops.filter((_, k) => k !== i) }, true)}
-              className="grid size-6 shrink-0 place-items-center rounded-md text-ivory/60 hover:bg-ivory/10 disabled:opacity-25"
+              className="grid size-6 shrink-0 place-items-center rounded-md text-ink/60 hover:bg-ink/10 disabled:opacity-25"
             >
               <X className="size-3.5" />
             </button>
@@ -439,7 +439,7 @@ function GradientEditor({ value, solid, onChange }: { value: unknown; solid: str
           const prev = spec.stops[spec.stops.length - 2];
           apply({ ...spec, stops: [...spec.stops.slice(0, -1), { color: last.color, offset: (prev.offset + last.offset) / 2 }, last] }, true);
         }}
-        className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-gold/25 py-1.5 text-xs hover:bg-ivory/10 disabled:opacity-30"
+        className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-accent/25 py-1.5 text-xs hover:bg-ink/10 disabled:opacity-30"
       >
         <Plus className="size-3.5" /> Add a colour stop
       </button>
@@ -465,7 +465,7 @@ export function ColorField({
     <Popover
       label={label}
       button={
-        <span className="relative block size-6 overflow-hidden rounded-full border-2 border-ivory/80 bg-[repeating-conic-gradient(#fff_0_25%,#ccc_0_50%)] bg-[length:8px_8px]">
+        <span className="relative block size-6 overflow-hidden rounded-full border-2 border-ink/80 bg-[repeating-conic-gradient(#fff_0_25%,#ccc_0_50%)] bg-[length:8px_8px]">
           <span className="absolute inset-0" style={{ background: fillCss(value) }} />
         </span>
       }
@@ -482,7 +482,7 @@ export function Toast({ message }: { message: string | null }) {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed bottom-28 left-1/2 z-[90] -translate-x-1/2 rounded-full border border-gold/30 bg-[#2A0B16] px-4 py-2 text-[13px] text-ivory shadow-xl"
+      className="pointer-events-none fixed bottom-28 left-1/2 z-[90] -translate-x-1/2 rounded-full border border-accent/30 bg-raised px-4 py-2 text-[13px] text-ink shadow-xl"
     >
       {message}
     </div>

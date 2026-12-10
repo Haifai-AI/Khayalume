@@ -75,9 +75,9 @@ config.textureSize = 4096;
 
 Object.assign(InteractiveFabricObject.ownDefaults, {
   transparentCorners: false,
-  cornerColor: '#FFF3E6',
-  cornerStrokeColor: '#9C7A4E',
-  borderColor: '#CDAA7D',
+  cornerColor: '#FFFFFF',
+  cornerStrokeColor: '#2F6BFF',
+  borderColor: '#2F6BFF',
   cornerStyle: 'circle',
   cornerSize: 11,
   touchCornerSize: 30,
@@ -557,8 +557,8 @@ export class Studio {
       preserveObjectStacking: true,
       controlsAboveOverlay: true,
       stopContextMenu: true,
-      selectionColor: 'rgba(205,170,125,0.14)',
-      selectionBorderColor: '#CDAA7D',
+      selectionColor: 'rgba(47,107,255,0.1)',
+      selectionBorderColor: '#2F6BFF',
       selectionLineWidth: 1,
       targetFindTolerance: window.matchMedia('(pointer: coarse)').matches ? 14 : 7,
     });
@@ -1138,7 +1138,7 @@ export class Studio {
     }
 
     ctx.lineWidth = 1 / z;
-    ctx.strokeStyle = 'rgba(205,170,125,0.35)';
+    ctx.strokeStyle = 'rgba(128,128,128,0.45)';
     ctx.strokeRect(0, 0, this.w, this.h);
 
     if (this.overlay !== 'none') {
@@ -1178,7 +1178,7 @@ export class Studio {
 
     if (this.hovered && this.hovered.canvas === c && !this.drawing) {
       const pts = this.hovered.getCoords();
-      ctx.strokeStyle = '#CDAA7D';
+      ctx.strokeStyle = '#2F6BFF';
       ctx.lineWidth = 1.5 / z;
       ctx.beginPath();
       pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
