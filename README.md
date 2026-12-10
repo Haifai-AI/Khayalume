@@ -1,8 +1,8 @@
 # Khayalume · خَيَالُوم
 
-The homepage and design editor for Khayalume, an all-in-one creative atelier for graphic design, presentations, video and animation, web design, whiteboards, scientific illustration and AI creation.
+The homepage and design editor for Khayalume: a design tool that runs in a browser tab. *Khayal* is Arabic for imagination; *lume* is light.
 
-Built with React 19, Vite, Tailwind CSS v4, `motion/react`, Lucide icons and fabric.js (the editor canvas), in a "Glassical" style that pairs classical royal luxury with modern glassmorphism.
+Built with React 19, Vite, Tailwind CSS v4, `motion/react`, Lucide icons and fabric.js (the editor canvas).
 
 ## Run it
 
@@ -16,36 +16,56 @@ npm run build    # type-check + production build into dist/
 
 | Path | What it is |
 | --- | --- |
-| `src/index.css` | Design tokens (`@theme`), glass panels, gold shimmer, hairline grid, keyframes and reduced-motion rules |
-| `src/lib/useGlassSpotlight.ts` | Feeds the pointer position to every `.glass` panel so its 1px gold border catches the light |
-| `src/components/Atmosphere.tsx` | Backdrop (ambient glows, grid, grain), cursor light, `LogoMark`, gold corner accents |
-| `src/components/Hero.tsx` | Headline, AI command bar, discipline switcher, guided tour |
-| `src/components/HeroWidgets.tsx` | The four orbiting parallax widgets (palette, layers, keyframe curve, collaborator) |
-| `src/components/preview/*` | The morphing workspace window and its four canvases |
-| `src/components/Disciplines.tsx`, `Bento.tsx`, `Finale.tsx` | Sections below the fold |
+| `src/index.css` | Design tokens (`@theme`), glass panels, homepage and editor styles, reduced-motion rules |
+| `src/components/Hero.tsx` | Headline and the "light table" of template sheets |
+| `src/components/Tools.tsx` | The four live demos (Pattern Forge, mirror drawing, recolour, batch) and the feature list |
+| `src/components/Gallery.tsx` | Every template, filterable, each linking into the editor |
+| `src/components/Pricing.tsx` | The free plan and the two planned ones. **Prices live in the `PLANS` array at the top** |
+| `src/components/Finale.tsx` | Questions, closing call to action, footer |
+| `src/lib/forge.ts` | Pattern Forge: 23 shape generators. No DOM or canvas code, so the homepage shares it with the editor |
+| `src/lib/moods.ts` | The five-colour palettes |
+| `src/lib/catalog.ts`, `src/assets/templates/*.webp` | **Generated** by `scripts/thumbs.mjs`: template list, counts and preview images for the homepage |
 | `src/editor/core.ts` | `Studio`: the fabric canvas, pages, undo history, snapping, zoom, touch gestures, saving and rendering |
-| `src/editor/Editor.tsx` | Editor shell: top bar, tool rail, pages strip, start screen, export and resize menus |
+| `src/editor/Editor.tsx` | Editor shell: top bar, tool rail, pages strip, start screen, export menu, quick find |
 | `src/editor/Toolbar.tsx`, `Panels.tsx`, `ui.tsx` | Contextual toolbar, side panels and shared controls |
 | `src/editor/templates.ts`, `library.ts`, `icons.ts` | Templates, fonts, sizes, shapes, ornaments and the icon set |
 | `src/editor/store.ts`, `zip.ts` | IndexedDB storage and a small ZIP writer for multi-page exports |
 
+After changing templates, shapes or fonts, refresh the homepage's pictures and numbers:
+
+```bash
+node scripts/thumbs.mjs   # needs Playwright with Chromium
+```
+
 ## The editor
 
-**Enter Workspace** opens the editor at `#workspace`. It is a separate chunk, loaded only when opened.
+**Open the editor** goes to `#workspace`; `#workspace/new/<template id>` starts from a template. The editor is a separate chunk, loaded only when opened.
 
-- Text (23 Google fonts, including Arabic), shapes, lines, ornaments, icons, uploaded images, freehand drawing
-- Move, resize, rotate, snap to the page and to other objects, group, lock, hide, reorder, align, flip, duplicate, copy and paste
-- Image filters and adjustments, rounded image corners, shadows, text outline and highlight, gradients
-- Templates, multiple pages, resize to any size, undo and redo per page
-- Export to PNG, JPG, SVG or PDF; every page as a `.zip`; and a project file that can be reopened
+Things most template editors do not have:
+
+- **Pattern Forge**: rosettes, guilloche, lattices, ridgelines, spirographs and more, drawn from sliders. A placed shape keeps its sliders.
+- **Mirror drawing**: the brush repeats each stroke around the centre of the page, 2 to 16 times, with or without reflection.
+- **Recolour the page**: map every colour on the page onto a five-colour palette, swap one colour everywhere, or pick a colour off the page with the eyedropper.
+- **Batch pages**: write `{name}` in a design, paste rows from a spreadsheet, get a page per row.
+- **Atmospheres**: soft blurred-light backgrounds generated from a palette.
+- **Quick find** (`/` or Ctrl/⌘ K): type the name of a tool, shape, pattern or template.
+
+And the usual:
+
+- Text (23 Google fonts, four of them Arabic), text on a curve, letter case, outline, highlight, shadows
+- 94 shapes, 36 ornaments, 228 icons, lines and arrows, simple bar, line and donut charts
+- Images: filters and adjustments, crop from any edge, rounded corners, cut to one of 20 shapes
+- Gradients (linear and radial, with an editor), 15 blend modes, opacity
+- Move, resize, rotate, snap, group, lock, hide, reorder, align to the page or to each other, even spacing, exact position and size, repeat as a grid or a ring
+- Guides (thirds, columns, grid, margins), 30 templates, multiple pages, resize to any size, undo and redo per page
+- **Transparent page** and export to PNG, JPG, WebP, PDF or SVG at up to 4×; transparent background; selection only; copy to the clipboard; every page as a `.zip`; and a project file that can be reopened
 - Designs save automatically in the browser (IndexedDB). There are no accounts and no server.
 - Works with touch: tap to select, drag to move, pinch with two fingers to zoom and pan
 
-Not built: AI generation, stock photo or video libraries, video editing, live multi-user collaboration, accounts and cloud storage, image cropping, charts and tables.
+Not built: AI generation, stock photo or video libraries, video and animation, live multi-user collaboration, accounts and cloud storage, background removal. SVG export does not carry blend modes or curved text reliably.
 
 ## Notes
 
-- The logo is `src/assets/logo-mask.png`, an alpha mask cut from the original calligraphy artwork. CSS fills it with a brushed-gold gradient, so it can shimmer and be recoloured.
-- **Generate** is a front-end demo. It routes the prompt to the closest discipline by keyword and shows the matching preset canvas. Nothing is sent to an AI model yet.
-- Choosing a swatch in the floating palette card recolours every canvas live.
-- `prefers-reduced-motion` is honoured: `MotionConfig reducedMotion="user"`, CSS animations are neutralised, and the SVG motion paths and parallax are switched off.
+- **Pricing is a statement of intent.** Only the free plan exists; nothing takes payment. The Studio and Team prices are placeholders.
+- The logo is `src/assets/logo-mask.png`, an alpha mask cut from the original calligraphy artwork. CSS fills it with a brushed-gold gradient.
+- `prefers-reduced-motion` is honoured: `MotionConfig reducedMotion="user"`, and CSS animations are neutralised.

@@ -2,6 +2,7 @@ import {
   ActiveSelection,
   Canvas,
   Circle,
+  Color,
   Ellipse,
   FabricImage,
   FabricObject,
@@ -22,10 +23,18 @@ import {
   loadSVGFromString,
   util,
 } from 'fabric';
-import { ensureFont, type GradientDef, type LineDef, type ShapeDef } from './library';
+import { forge } from '../lib/forge';
+import { SHAPES, ensureFont, type LineDef, type ShapeDef } from './library';
 import { getDesign, putDesign, type PageJson, type SavedDesign } from './store';
 
 // ───────────────────────── Fabric set-up ─────────────────────────
+/** What a Pattern Forge shape was made from, so it can be re-tuned later. */
+export interface ForgeMeta {
+  id: string;
+  params: Record<string, number>;
+  seed: number;
+}
+
 export interface ImageAdjust {
   preset: string;
   brightness: number;
@@ -43,6 +52,9 @@ declare module 'fabric' {
     assetId?: string;
     adj?: ImageAdjust;
     round?: number;
+    mask?: string;
+    forge?: ForgeMeta;
+    curve?: number;
   }
   interface SerializedObjectProps {
     id?: string;
@@ -52,10 +64,13 @@ declare module 'fabric' {
     assetId?: string;
     adj?: ImageAdjust;
     round?: number;
+    mask?: string;
+    forge?: ForgeMeta;
+    curve?: number;
   }
 }
 
-FabricObject.customProperties = ['id', 'name', 'isBg', 'locked', 'assetId', 'adj', 'round'];
+FabricObject.customProperties = ['id', 'name', 'isBg', 'locked', 'assetId', 'adj', 'round', 'mask', 'forge', 'curve'];
 config.textureSize = 4096;
 
 Object.assign(InteractiveFabricObject.ownDefaults, {
@@ -76,31 +91,138 @@ export { ActiveSelection, FabricImage, FabricObject, Gradient, Group, Textbox, R
 const uid = () => Math.random().toString(36).slice(2, 10);
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-export type Fill = string | Gradient<'linear'>;
+const hex2 = (n: number) => Math.round(n).toString(16).padStart(2, '0');
+/** `#rrggbb`, or `rgba()` when the colour is partly see-through. */
+function colorString(r: number, g: number, b: number, a = 1): string {
+  return a >= 0.999 ? `#${hex2(r)}${hex2(g)}${hex2(b)}`.toUpperCase() : `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${Math.round(a * 100) / 100})`;
+}
+const rgba = (color: string): [number, number, number, number] => new Color(color).getSource() as [number, number, number, number];
+const luminance = ([r, g, b]: number[]) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+const isPaint = (v: unknown): v is string => typeof v === 'string' && v !== '' && v !== 'none' && v !== 'transparent';
+const sameColor = (a: string, b: string) => {
+  const [x, y] = [rgba(a), rgba(b)];
+  return x.every((v, i) => Math.abs(v - y[i]) < (i === 3 ? 0.01 : 1));
+};
+export const withAlpha = (color: string, alpha: number) => {
+  const [r, g, b] = rgba(color);
+  return colorString(r, g, b, alpha);
+};
 
-export function makeGradient(def: Pick<GradientDef, 'stops' | 'angle'>): Gradient<'linear'> {
+type Matrix = [number, number, number, number, number, number];
+
+/** The copies a stroke gets under rotational symmetry, with an optional mirror image of each. */
+function symmetryMatrices(folds: number, mirror: boolean, cx: number, cy: number): Matrix[] {
+  const out: Matrix[] = [];
+  for (let i = 0; i < folds; i++) {
+    const a = (i / folds) * Math.PI * 2;
+    const [cos, sin] = [Math.cos(a), Math.sin(a)];
+    const rot: Matrix = [cos, sin, -sin, cos, cx - cx * cos + cy * sin, cy - cx * sin - cy * cos];
+    out.push(rot);
+    if (mirror) out.push(util.multiplyTransformMatrices(rot, [-1, 0, 0, 1, 2 * cx, 0]) as Matrix);
+  }
+  return out;
+}
+
+/** A pencil that shows every mirrored copy of the stroke while it is being drawn. */
+class SymmetryBrush extends PencilBrush {
+  folds = 1;
+  mirror = false;
+  cx = 0;
+  cy = 0;
+  get symmetric() {
+    return this.folds > 1 || this.mirror;
+  }
+  needsFullRender() {
+    return this.symmetric || super.needsFullRender();
+  }
+  _render(ctx: CanvasRenderingContext2D = this.canvas.contextTop) {
+    if (!this.symmetric) return super._render(ctx);
+    const v = this.canvas.viewportTransform;
+    const inv = util.invertTransform(v);
+    for (const m of symmetryMatrices(this.folds, this.mirror, this.cx, this.cy)) {
+      ctx.save();
+      // Pre-multiplied so that, after the brush applies the viewport itself, the copy lands in page space.
+      const t = util.multiplyTransformMatrices(util.multiplyTransformMatrices(v, m), inv);
+      ctx.transform(t[0], t[1], t[2], t[3], t[4], t[5]);
+      super._render(ctx);
+      ctx.restore();
+    }
+  }
+}
+
+export type Fill = string | Gradient<'linear'> | Gradient<'radial'>;
+
+export interface GradientSpec {
+  /** Colours spread evenly, or with explicit positions from 0 to 1. */
+  stops: (string | { color: string; offset: number })[];
+  angle: number;
+  radial?: boolean;
+}
+
+export function makeGradient(def: GradientSpec): Fill {
+  const colorStops = def.stops.map((st, i) =>
+    typeof st === 'string' ? { offset: def.stops.length > 1 ? i / (def.stops.length - 1) : 0, color: st } : { offset: st.offset, color: st.color },
+  );
+  if (def.radial) {
+    return new Gradient({ type: 'radial', gradientUnits: 'percentage', coords: { x1: 0.5, y1: 0.5, r1: 0, x2: 0.5, y2: 0.5, r2: 0.72 }, colorStops });
+  }
   const a = (def.angle * Math.PI) / 180;
   const dx = Math.sin(a) / 2;
   const dy = -Math.cos(a) / 2;
-  return new Gradient({
-    type: 'linear',
-    gradientUnits: 'percentage',
-    coords: { x1: 0.5 - dx, y1: 0.5 - dy, x2: 0.5 + dx, y2: 0.5 + dy },
-    colorStops: def.stops.map((color, i) => ({ offset: i / (def.stops.length - 1), color })),
-  });
+  return new Gradient({ type: 'linear', gradientUnits: 'percentage', coords: { x1: 0.5 - dx, y1: 0.5 - dy, x2: 0.5 + dx, y2: 0.5 + dy }, colorStops });
+}
+
+/** Reads a gradient fill back into the plain description the gradient editor works on. */
+export function gradientSpec(fill: unknown): { stops: { color: string; offset: number }[]; angle: number; radial: boolean } | null {
+  const g = fill as { type?: string; colorStops?: { offset: number; color: string }[]; coords?: Record<string, number> } | null;
+  if (!g || typeof g !== 'object' || !g.colorStops) return null;
+  const c = g.coords ?? {};
+  const angle = (Math.atan2((c.x2 ?? 1) - (c.x1 ?? 0), -((c.y2 ?? 1) - (c.y1 ?? 0))) * 180) / Math.PI;
+  return {
+    stops: [...g.colorStops].sort((x, y) => x.offset - y.offset).map((st) => ({ color: st.color, offset: st.offset })),
+    angle: Math.round((angle + 360) % 360),
+    radial: g.type === 'radial',
+  };
 }
 
 /** CSS preview of any fill value. */
 export function fillCss(fill: unknown): string {
   if (!fill) return 'transparent';
   if (typeof fill === 'string') return fill;
-  const g = fill as { colorStops?: { offset: number; color: string }[]; coords?: Record<string, number> };
-  if (!g.colorStops) return 'transparent';
-  const c = g.coords ?? {};
-  const angle = (Math.atan2((c.x2 ?? 1) - (c.x1 ?? 0), -((c.y2 ?? 1) - (c.y1 ?? 0))) * 180) / Math.PI;
-  const stops = [...g.colorStops].sort((a, b) => a.offset - b.offset).map((s) => `${s.color} ${Math.round(s.offset * 100)}%`);
-  return `linear-gradient(${Math.round(angle)}deg, ${stops.join(', ')})`;
+  const g = gradientSpec(fill);
+  if (!g) return 'transparent';
+  const stops = g.stops.map((st) => `${st.color} ${Math.round(st.offset * 100)}%`).join(', ');
+  return g.radial ? `radial-gradient(circle, ${stops})` : `linear-gradient(${g.angle}deg, ${stops})`;
 }
+
+export const BLEND_MODES: { id: GlobalCompositeOperation; name: string }[] = [
+  { id: 'source-over', name: 'Normal' },
+  { id: 'multiply', name: 'Multiply' },
+  { id: 'screen', name: 'Screen' },
+  { id: 'overlay', name: 'Overlay' },
+  { id: 'darken', name: 'Darken' },
+  { id: 'lighten', name: 'Lighten' },
+  { id: 'color-dodge', name: 'Dodge' },
+  { id: 'color-burn', name: 'Burn' },
+  { id: 'hard-light', name: 'Hard light' },
+  { id: 'soft-light', name: 'Soft light' },
+  { id: 'difference', name: 'Difference' },
+  { id: 'exclusion', name: 'Exclusion' },
+  { id: 'hue', name: 'Hue' },
+  { id: 'color', name: 'Colour' },
+  { id: 'luminosity', name: 'Luminosity' },
+];
+
+/** Shapes an image can be cut to. Ids refer to the shape catalogue. */
+export const MASK_IDS = ['circle', 'arch', 'pointed-arch', 'ogee-arch', 'horseshoe', 'window', 'hexagon', 'diamond', 'khatam', 'star', 'heart', 'blob', 'blob-3', 'leaf', 'drop', 'seal', 'flower-8', 'leaf-block', 'd-block', 'bubble-round'];
+
+export function maskPath(id: string): { d: string; box: number } | null {
+  if (id === 'circle') return { d: 'M 0 50 A 50 50 0 1 1 100 50 A 50 50 0 1 1 0 50 Z', box: 100 };
+  const sh = SHAPES.find((x) => x.id === id);
+  return sh?.d ? { d: sh.d, box: sh.box ?? 100 } : null;
+}
+
+export type Overlay = 'none' | 'thirds' | 'columns' | 'grid' | 'margins';
 
 export const FILTER_PRESETS: { id: string; name: string; make: () => unknown[] }[] = [
   { id: 'none', name: 'Original', make: () => [] },
@@ -146,6 +268,58 @@ function fontsIn(objects: Raw[]): string[] {
 
 const isText = (o: FabricObject | undefined): o is Textbox => o instanceof Textbox;
 
+/**
+ * Lay a text box out along an arc. `curve` runs from -100 (a full circle, smiling)
+ * to 100 (a full circle, arched); 0 is ordinary straight text.
+ */
+function bend(t: Textbox) {
+  const v = clamp(t.curve ?? 0, -100, 100);
+  t.set({ path: undefined, pathStartOffset: 0 });
+  if (Math.abs(v) < 1) {
+    t.curve = 0;
+    t.initDimensions();
+    return;
+  }
+  // Measure the words on one straight line first.
+  t.set({ width: 100000 });
+  t.initDimensions();
+  const textW = Math.max(1, t.calcTextWidth());
+  const sweep = Math.min(0.999, Math.abs(v) / 100) * Math.PI * 2;
+  // The arc is a hair longer than the line as fabric lays it out (which counts the spacing after
+  // the last letter): on an arc that is even slightly short the first letter wraps round to the far end.
+  const tail = Math.max(0, (t.fontSize * t.charSpacing) / 1000);
+  const r = ((textW + tail) * 1.004 + 2) / sweep;
+  const at = (a: number) => `${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)}`;
+  const big = sweep > Math.PI ? 1 : 0;
+  const d =
+    v > 0
+      ? `M ${at(-Math.PI / 2 - sweep / 2)} A ${r} ${r} 0 ${big} 1 ${at(-Math.PI / 2 + sweep / 2)}`
+      : `M ${at(Math.PI / 2 + sweep / 2)} A ${r} ${r} 0 ${big} 0 ${at(Math.PI / 2 - sweep / 2)}`;
+  const path = new Path(d, { fill: '', stroke: '', strokeWidth: 0, visible: false });
+  t.set({ path, pathStartOffset: tail / 2, pathSide: 'left', pathAlign: 'center' });
+  t.initDimensions();
+  // The box is the arc plus room for the letters standing on it. Set directly: a text box
+  // would otherwise treat a new width as a reason to wrap the line.
+  const pad = t.fontSize * 1.5;
+  t.width = path.width + pad;
+  t.height = path.height + pad;
+  t.dirty = true;
+}
+
+/** Curved text has to be laid out again whenever it is loaded from JSON. */
+function rebend(objects: FabricObject[]) {
+  for (const o of objects) {
+    if (o instanceof Group) rebend(o.getObjects());
+    else if (isText(o) && o.curve) bend(o);
+  }
+}
+
+const layoutText = (o: FabricObject) => {
+  if (!isText(o)) return;
+  if (o.curve) bend(o);
+  else o.initDimensions();
+};
+
 /** Move and scale one live object, as when a template is fitted to a page. */
 function fitObject(o: FabricObject, s: number, dx: number, dy: number) {
   o.left = o.left * s + dx;
@@ -187,6 +361,10 @@ export interface TextOpts {
   rtl?: boolean;
   opacity?: number;
   angle?: number;
+  /** Bend the line along an arc: -100 to 100. */
+  curve?: number;
+  stroke?: string;
+  strokeWidth?: number;
 }
 
 /** Templates describe a page with top-left coordinates; this turns them into fabric objects. */
@@ -246,7 +424,10 @@ export class Builder {
         direction: t.rtl ? 'rtl' : 'ltr',
         opacity: t.opacity ?? 1,
         angle: t.angle ?? 0,
-        strokeWidth: 0,
+        stroke: t.stroke ?? null,
+        strokeWidth: t.strokeWidth ?? 0,
+        paintFirst: 'stroke',
+        curve: t.curve ?? 0,
       }),
       text.split('\n')[0].slice(0, 28),
     );
@@ -256,27 +437,54 @@ export class Builder {
 export interface Template {
   id: string;
   name: string;
+  /** Broad family, used by the filter chips. */
+  kind: string;
   tag: string;
   w: number;
   h: number;
   build: (b: Builder) => void;
 }
 
+/** A small JPEG of a page. JPEG has no transparency, so a clear page is laid on a checkerboard first. */
+function thumbUrl(art: HTMLCanvasElement, clear: boolean, quality: number): string {
+  if (!clear) return art.toDataURL('image/jpeg', quality);
+  const out = document.createElement('canvas');
+  out.width = art.width;
+  out.height = art.height;
+  const ctx = out.getContext('2d')!;
+  const q = Math.max(6, Math.round(out.width / 26));
+  for (let y = 0; y < out.height; y += q)
+    for (let x = 0; x < out.width; x += q) {
+      ctx.fillStyle = (x / q + y / q) % 2 ? '#D9D3C7' : '#F4F0E8';
+      ctx.fillRect(x, y, q, q);
+    }
+  ctx.drawImage(art, 0, 0);
+  return out.toDataURL('image/jpeg', quality);
+}
+
 const thumbCache = new Map<string, string>();
 
-/** Renders a template off screen for the Templates panel. */
-export async function templateThumb(t: Template, width = 260): Promise<string> {
-  const hit = thumbCache.get(t.id);
-  if (hit) return hit;
+/** Draws a template off screen at the given width. A template with no page colour comes out clear. */
+export async function renderTemplate(t: Template, width: number): Promise<{ art: HTMLCanvasElement; clear: boolean }> {
   const b = new Builder(t.w, t.h);
   t.build(b);
   await Promise.all([...b.fonts].map(ensureFont));
-  b.items.forEach((o) => isText(o) && o.initDimensions());
+  b.items.forEach(layoutText);
   const sc = new StaticCanvas(undefined, { width: t.w, height: t.h, enableRetinaScaling: false, renderOnAddRemove: false });
-  sc.add(new Rect({ left: t.w / 2, top: t.h / 2, width: t.w, height: t.h, fill: b.bg, strokeWidth: 0 }), ...b.items);
+  if (b.bg) sc.add(new Rect({ left: t.w / 2, top: t.h / 2, width: t.w, height: t.h, fill: b.bg, strokeWidth: 0 }));
+  sc.add(...b.items);
   sc.renderAll();
-  const url = sc.toCanvasElement(width / t.w).toDataURL('image/jpeg', 0.82);
+  const art = sc.toCanvasElement(width / t.w);
   void sc.dispose();
+  return { art, clear: !b.bg };
+}
+
+/** A picture of a template for the Templates panel. */
+export async function templateThumb(t: Template, width = 260): Promise<string> {
+  const hit = thumbCache.get(t.id);
+  if (hit) return hit;
+  const { art, clear } = await renderTemplate(t, width);
+  const url = thumbUrl(art, clear, 0.82);
   thumbCache.set(t.id, url);
   return url;
 }
@@ -316,6 +524,9 @@ export class Studio {
   drawing = false;
   hand = false;
   brush = { color: '#641C34', width: 8 };
+  symmetry = { folds: 1, mirror: false };
+  overlay: Overlay = 'none';
+  picking = false;
 
   private host: HTMLElement;
   private el: HTMLCanvasElement;
@@ -351,7 +562,7 @@ export class Studio {
       selectionLineWidth: 1,
       targetFindTolerance: window.matchMedia('(pointer: coarse)').matches ? 14 : 7,
     });
-    this.canvas.freeDrawingBrush = new PencilBrush(this.canvas);
+    this.canvas.freeDrawingBrush = new SymmetryBrush(this.canvas);
     this.ro = new ResizeObserver(() => this.resizeStage());
     this.ro.observe(host);
     this.bind();
@@ -389,7 +600,13 @@ export class Studio {
     this.ro.disconnect();
     this.disposers.forEach((d) => d());
     this.listeners.clear();
-    void this.canvas.dispose().finally(() => this.host.replaceChildren());
+    // Take away only what this studio put in the host: another studio may already be mounting there.
+    const wrap = this.canvas.wrapperEl as HTMLElement | undefined;
+    if (wrap) wrap.style.display = 'none';
+    void this.canvas.dispose().finally(() => {
+      wrap?.remove();
+      this.el.remove();
+    });
   }
 
   // ───────────────────────── Document life-cycle ─────────────────────────
@@ -548,6 +765,7 @@ export class Studio {
     await Promise.all(fontsIn(data.objects).map(ensureFont));
     await c.loadFromJSON(data);
     if (this.dead) return;
+    rebend(c.getObjects());
     c.getObjects().forEach((o) => this.applyMeta(o));
     let bg = c.getObjects().find((o) => o.isBg) as Rect | undefined;
     if (!bg) {
@@ -574,7 +792,7 @@ export class Studio {
     if (!o.id) o.id = uid();
     // An outline with nothing inside it (a frame, a ring, a pen stroke) is picked by its line,
     // so a border around the page does not swallow every click on the page.
-    const hollow = !o.fill && !!o.stroke && !isText(o) && !(o instanceof Group) && !(o instanceof Line);
+    const hollow = !o.fill && !!o.stroke && !o.forge && !isText(o) && !(o instanceof Group) && !(o instanceof Line);
     o.perPixelTargetFind = hollow;
   }
 
@@ -677,10 +895,24 @@ export class Studio {
     const c = this.canvas;
     c.isDrawingMode = on;
     if (on) c.discardActiveObject();
-    const b = c.freeDrawingBrush!;
+    const b = c.freeDrawingBrush as SymmetryBrush;
     b.color = this.brush.color;
     b.width = this.brush.width;
+    Object.assign(b, this.symmetry, { cx: this.w / 2, cy: this.h / 2 });
     c.requestRenderAll();
+    this.bump();
+  }
+
+  /** Mirror drawing: every stroke is repeated `folds` times around the page centre. */
+  setSymmetry(folds: number, mirror: boolean) {
+    this.symmetry = { folds: clamp(Math.round(folds), 1, 24), mirror };
+    if (this.drawing) this.setDrawing(true);
+    else this.bump();
+  }
+
+  setOverlay(o: Overlay) {
+    this.overlay = o;
+    this.canvas.requestRenderAll();
     this.bump();
   }
 
@@ -698,7 +930,8 @@ export class Studio {
       if (isText(t) && (t.scaleX !== 1 || t.scaleY !== 1)) {
         const s = t.scaleX;
         t.set({ fontSize: Math.max(4, Math.round(t.fontSize * s * 10) / 10), width: t.width * s, scaleX: 1, scaleY: 1 });
-        t.initDimensions();
+        if (t.curve) bend(t);
+        else t.initDimensions();
         t.setCoords();
       }
       this.commit();
@@ -707,10 +940,33 @@ export class Studio {
     c.on('path:created', (e) => {
       const path = (e as unknown as { path: FabricObject }).path;
       path.set({ id: uid(), name: 'Drawing', strokeUniform: true });
-      this.commit();
+      const { folds, mirror } = this.symmetry;
+      if (folds < 2 && !mirror) return this.commit();
+      void this.run(async () => {
+        const copies = await Promise.all(
+          symmetryMatrices(folds, mirror, this.w / 2, this.h / 2)
+            .slice(1)
+            .map(async (m) => {
+              const copy = await path.clone();
+              util.addTransformToObject(copy, m);
+              return copy;
+            }),
+        );
+        if (this.dead) return;
+        c.remove(path);
+        const g = new Group([path, ...copies], { id: uid(), name: 'Mirror drawing' });
+        this.applyMeta(g);
+        c.add(g);
+        c.requestRenderAll();
+        this.commit();
+      });
     });
 
-    c.on('text:changed', () => this.bump());
+    c.on('text:changed', (e) => {
+      const t = e.target;
+      if (isText(t) && t.curve) bend(t);
+      this.bump();
+    });
 
     // Snapping to the page and to other objects.
     c.on('object:moving', (e) => this.snap(e.target, e.e as MouseEvent));
@@ -885,6 +1141,41 @@ export class Studio {
     ctx.strokeStyle = 'rgba(205,170,125,0.35)';
     ctx.strokeRect(0, 0, this.w, this.h);
 
+    if (this.overlay !== 'none') {
+      const { w, h } = this;
+      ctx.strokeStyle = 'rgba(64, 190, 255, 0.7)';
+      ctx.lineWidth = 1 / z;
+      ctx.beginPath();
+      const v = (x: number) => (ctx.moveTo(x, 0), ctx.lineTo(x, h));
+      const hz = (y: number) => (ctx.moveTo(0, y), ctx.lineTo(w, y));
+      if (this.overlay === 'thirds') [1, 2].forEach((k) => (v((w * k) / 3), hz((h * k) / 3)));
+      if (this.overlay === 'grid') {
+        const step = Math.min(w, h) / 12;
+        for (let x = w / 2 % step; x < w; x += step) v(x);
+        for (let y = h / 2 % step; y < h; y += step) hz(y);
+      }
+      if (this.overlay === 'columns') {
+        const m = w * 0.06;
+        const gut = w * 0.015;
+        const col = (w - m * 2 - gut * 11) / 12;
+        for (let i = 0; i < 12; i++) {
+          const x = m + i * (col + gut);
+          ctx.rect(x, 0, col, h);
+        }
+      }
+      if (this.overlay === 'margins') {
+        const m = Math.min(w, h) * 0.06;
+        ctx.rect(m, m, w - m * 2, h - m * 2);
+        v(w / 2);
+        hz(h / 2);
+      }
+      if (this.overlay === 'columns') {
+        ctx.fillStyle = 'rgba(64, 190, 255, 0.09)';
+        ctx.fill();
+      }
+      ctx.stroke();
+    }
+
     if (this.hovered && this.hovered.canvas === c && !this.drawing) {
       const pts = this.hovered.getCoords();
       ctx.strokeStyle = '#CDAA7D';
@@ -996,7 +1287,7 @@ export class Studio {
     await ensureFont(font);
     const { x, y } = this.spot();
     const width = Math.min(this.w * 0.78, Math.max(this.w * 0.4, base * p.size * 9));
-    const t = new Textbox(p.text, {
+    const t = new Textbox((overrides.text as string) ?? p.text, {
       left: x,
       top: y - (base * p.size) / 2,
       originY: 'top',
@@ -1046,10 +1337,161 @@ export class Studio {
       case 'ring':
         o = new Circle({ ...common, radius: size / 2, fill: '', stroke: fill, strokeWidth: Math.max(2, size * 0.05) });
         break;
-      default:
-        o = new Path(def.d!, { ...common, scaleX: size / 100, scaleY: size / 100 });
+      default: {
+        const k = size / (def.box ?? 100);
+        o = def.stroke
+          ? new Path(def.d!, { ...common, fill: '', stroke: fill, strokeWidth: Math.max(2, size * 0.035), strokeLineCap: 'round', strokeLineJoin: 'round', scaleX: k, scaleY: k })
+          : new Path(def.d!, { ...common, scaleX: k, scaleY: k });
+      }
     }
     this.place([o]);
+  }
+
+  // ── Pattern Forge ──
+  addForge(id: string, params: Record<string, number>, seed: number, color = '#641C34') {
+    const def = forge(id);
+    const size = Math.min(this.w, this.h) * 0.46;
+    const { x, y } = this.spot();
+    const paint: Raw =
+      def.paint === 'fill'
+        ? { fill: color, strokeWidth: 0 }
+        : { fill: '', stroke: color, strokeWidth: Math.max(2, size * 0.012), strokeLineJoin: 'round', strokeLineCap: 'round' };
+    const o = new Path(def.build(params, seed), {
+      left: x,
+      top: y,
+      scaleX: size / 200,
+      scaleY: size / 200,
+      strokeUniform: true,
+      name: def.name,
+      forge: { id, params: { ...params }, seed },
+      ...paint,
+    });
+    this.place([o]);
+  }
+
+  /** The selected Forge shape, if exactly one is selected. */
+  forged(): (Path & { forge: ForgeMeta }) | null {
+    const a = this.active();
+    return a instanceof Path && a.forge ? (a as Path & { forge: ForgeMeta }) : null;
+  }
+
+  /** Redraw the selected Forge shape from new numbers, in place. */
+  reforge(params: Record<string, number>, seed: number, record = true) {
+    const o = this.forged();
+    if (!o) return;
+    const def = forge(o.forge.id);
+    o.forge = { id: o.forge.id, params: { ...params }, seed };
+    (o as unknown as { _setPath: (d: string, adjust: boolean) => void })._setPath(def.build(params, seed), false);
+    o.dirty = true;
+    o.setCoords();
+    this.canvas.requestRenderAll();
+    if (record) this.commit();
+    else this.bump();
+  }
+
+  /** A small chart from a row of numbers, placed as one group. Ungroup it to edit the parts. */
+  async addChart(kind: 'bar' | 'line' | 'donut', values: number[], labels: string[], color = '#641C34') {
+    const data = values.filter((v) => Number.isFinite(v)).slice(0, 12);
+    if (!data.length) return;
+    await ensureFont('Plus Jakarta Sans');
+    const W = 600;
+    const H = 360;
+    const max = Math.max(...data.map(Math.abs), 1e-9);
+    const parts: FabricObject[] = [];
+    const label = (text: string, x: number, y: number, size = 20, fill = '#3B2A30', weight = 600) =>
+      new Textbox(text, { left: x, top: y, originY: 'top', width: 120, fontFamily: 'Plus Jakarta Sans', fontSize: size, fontWeight: weight, fill, textAlign: 'center', strokeWidth: 0 });
+    if (kind === 'donut') {
+      const total = data.reduce((sum, v) => sum + Math.abs(v), 0) || 1;
+      let a = -Math.PI / 2;
+      const [ro, ri] = [170, 100];
+      data.forEach((v, i) => {
+        const sweep = (Math.abs(v) / total) * Math.PI * 2 * 0.9999;
+        const b = a + sweep;
+        const p = (r: number, t: number) => `${(r * Math.cos(t)).toFixed(2)} ${(r * Math.sin(t)).toFixed(2)}`;
+        const big = sweep > Math.PI ? 1 : 0;
+        parts.push(
+          new Path(`M ${p(ro, a)} A ${ro} ${ro} 0 ${big} 1 ${p(ro, b)} L ${p(ri, b)} A ${ri} ${ri} 0 ${big} 0 ${p(ri, a)} Z`, {
+            fill: color,
+            opacity: Math.max(0.22, 1 - i * (0.78 / Math.max(1, data.length - 1))),
+            stroke: '#FFFFFF',
+            strokeWidth: 3,
+            strokeUniform: true,
+          }),
+        );
+        a = b;
+      });
+      // Paths are centred on their own boxes, so put each one back where its arc belongs.
+      parts.forEach((part) => {
+        const path = part as Path;
+        path.set({ left: path.pathOffset.x, top: path.pathOffset.y });
+      });
+      parts.push(label(`${Math.round(total * 100) / 100}`, 0, -30, 46, '#1A060D', 700));
+    } else {
+      const slot = W / data.length;
+      const y = (v: number) => H - (Math.max(0, v) / max) * (H - 30);
+      parts.push(new Line([0, H, W, H], { stroke: '#3B2A30', strokeWidth: 2, strokeUniform: true }));
+      if (kind === 'bar') {
+        data.forEach((v, i) => {
+          const bw = slot * 0.62;
+          const top = y(v);
+          parts.push(new Rect({ left: slot * (i + 0.5), top: (top + H) / 2, width: bw, height: Math.max(2, H - top), rx: Math.min(10, bw / 4), ry: Math.min(10, bw / 4), fill: color, strokeWidth: 0 }));
+        });
+      } else {
+        const pts = data.map((v, i) => [slot * (i + 0.5), y(v)]);
+        const line = new Path(`M ${pts.map((q) => q.join(' ')).join(' L ')}`, { fill: '', stroke: color, strokeWidth: 5, strokeUniform: true, strokeLineJoin: 'round', strokeLineCap: 'round' });
+        line.set({ left: line.pathOffset.x, top: line.pathOffset.y });
+        parts.push(line);
+        pts.forEach(([px, py]) => parts.push(new Circle({ left: px, top: py, radius: 9, fill: '#FFFFFF', stroke: color, strokeWidth: 4, strokeUniform: true })));
+      }
+      data.forEach((v, i) => {
+        parts.push(label(`${v}`, slot * (i + 0.5), y(v) - 34, 20, '#1A060D', 700));
+        if (labels[i]) parts.push(label(labels[i], slot * (i + 0.5), H + 12, 18, '#5B4A50', 500));
+      });
+    }
+    parts.forEach((part) => isText(part) && part.initDimensions());
+    const g = new Group(parts, { name: kind === 'donut' ? 'Donut chart' : kind === 'bar' ? 'Bar chart' : 'Line chart' });
+    const { x, y: cy } = this.spot();
+    const k = (this.w * 0.6) / Math.max(g.width, 1);
+    g.set({ left: x, top: cy, scaleX: k, scaleY: k });
+    this.place([g]);
+  }
+
+  /** Soft patches of colour over the page, like light through coloured glass. */
+  addAtmosphere(colors: string[], seed: number) {
+    const sorted = [...colors].sort((a, b) => luminance(rgba(a)) - luminance(rgba(b)));
+    let t = seed * 7919;
+    const rand = () => ((t = (t * 16807) % 2147483647) % 10000) / 10000;
+    const big = Math.max(this.w, this.h);
+    const glows = sorted.slice(1).map((color, i) => {
+      const r = big * (0.34 + rand() * 0.3);
+      return new Circle({
+        left: this.w * (0.1 + rand() * 0.8),
+        top: this.h * (0.1 + rand() * 0.8),
+        radius: r,
+        strokeWidth: 0,
+        opacity: i === sorted.length - 2 ? 0.55 : 0.9,
+        fill: new Gradient({
+          type: 'radial',
+          gradientUnits: 'percentage',
+          coords: { x1: 0.5, y1: 0.5, r1: 0, x2: 0.5, y2: 0.5, r2: 0.5 },
+          colorStops: [
+            { offset: 0, color: withAlpha(color, 0.95) },
+            { offset: 0.55, color: withAlpha(color, 0.35) },
+            { offset: 1, color: withAlpha(color, 0) },
+          ],
+        }),
+      });
+    });
+    const c = this.canvas;
+    const old = this.objects().filter((o) => o.name === 'Atmosphere');
+    c.discardActiveObject();
+    c.remove(...old);
+    const g = new Group(glows, { id: uid(), name: 'Atmosphere', locked: true });
+    this.applyMeta(g);
+    this.bg.set('fill', sorted[0]);
+    c.insertAt(1, g);
+    c.requestRenderAll();
+    this.commit();
   }
 
   addLine(def: LineDef, color = '#1A060D') {
@@ -1121,7 +1563,10 @@ export class Studio {
     if (!objs.length) return;
     objs.forEach((o) => {
       o.set(props);
-      if (isText(o)) o.initDimensions();
+      if (isText(o)) {
+        if (o.curve) bend(o);
+        else o.initDimensions();
+      }
       this.applyMeta(o);
       o.setCoords();
     });
@@ -1180,18 +1625,63 @@ export class Studio {
     else this.bump();
   }
 
-  /** Round the corners of an image: 0 is square, 0.5 is a circle or pill. */
-  setImageRound(round: number, record = true) {
-    this.actives().forEach((o) => {
-      if (!(o instanceof FabricImage)) return;
-      o.round = round;
-      const r = Math.min(o.width, o.height) * round;
-      o.clipPath = round > 0 ? new Rect({ left: 0, top: 0, width: o.width, height: o.height, rx: r, ry: r, strokeWidth: 0 }) : undefined;
-      o.dirty = true;
-    });
+  /** Rebuild an image's clipping shape from its `mask` or `round` setting. */
+  private clipImage(o: FabricImage) {
+    const m = o.mask ? maskPath(o.mask) : null;
+    if (m) {
+      o.clipPath = new Path(m.d, { left: 0, top: 0, scaleX: o.width / m.box, scaleY: o.height / m.box, strokeWidth: 0 });
+    } else if (o.round) {
+      const r = Math.min(o.width, o.height) * o.round;
+      o.clipPath = new Rect({ left: 0, top: 0, width: o.width, height: o.height, rx: r, ry: r, strokeWidth: 0 });
+    } else {
+      o.clipPath = undefined;
+    }
+    o.dirty = true;
+  }
+
+  private eachImage(fn: (o: FabricImage) => void, record: boolean) {
+    this.actives().forEach((o) => o instanceof FabricImage && fn(o));
     this.canvas.requestRenderAll();
     if (record) this.commit();
     else this.bump();
+  }
+
+  /** Round the corners of an image: 0 is square, 0.5 is a circle or pill. */
+  setImageRound(round: number, record = true) {
+    this.eachImage((o) => {
+      o.round = round;
+      o.mask = undefined;
+      this.clipImage(o);
+    }, record);
+  }
+
+  /** Cut an image to a shape from the catalogue. An empty id removes the mask. */
+  setImageMask(id: string) {
+    this.eachImage((o) => {
+      o.mask = id || undefined;
+      if (id) o.round = 0;
+      this.clipImage(o);
+    }, true);
+  }
+
+  /** How much of each edge is trimmed, as fractions of the original picture. */
+  imageCrop(o: FabricImage) {
+    const { width: W, height: H } = o.getOriginalSize();
+    return { l: o.cropX / W, t: o.cropY / H, r: 1 - (o.cropX + o.width) / W, b: 1 - (o.cropY + o.height) / H };
+  }
+
+  setImageCrop(patch: Partial<{ l: number; t: number; r: number; b: number }>, record = true) {
+    this.eachImage((o) => {
+      const { width: W, height: H } = o.getOriginalSize();
+      const cur = { ...this.imageCrop(o), ...patch };
+      const l = clamp(cur.l, 0, 0.9);
+      const t = clamp(cur.t, 0, 0.9);
+      const r = clamp(cur.r, 0, 0.95 - l);
+      const b = clamp(cur.b, 0, 0.95 - t);
+      o.set({ cropX: l * W, cropY: t * H, width: W * (1 - l - r), height: H * (1 - t - b) });
+      this.clipImage(o);
+      o.setCoords();
+    }, record);
   }
 
   /** Make the selected image cover the whole page, just above the background. */
@@ -1402,6 +1892,309 @@ export class Studio {
     return isText(t) && !!t.isEditing;
   }
 
+  // ───────────────────────── Text extras ─────────────────────────
+  setCurve(curve: number, record = true) {
+    this.actives().forEach((o) => {
+      if (!isText(o)) return;
+      o.curve = Math.round(curve);
+      bend(o);
+      o.setCoords();
+    });
+    this.canvas.requestRenderAll();
+    if (record) this.commit();
+    else this.bump();
+  }
+
+  setCase(mode: 'upper' | 'lower' | 'title') {
+    this.actives().forEach((o) => {
+      if (!isText(o)) return;
+      const text = mode === 'upper' ? o.text.toUpperCase() : mode === 'lower' ? o.text.toLowerCase() : o.text.toLowerCase().replace(/(^|[\s\-“"(])(\p{L})/gu, (_m, a, b) => a + b.toUpperCase());
+      o.set('text', text);
+      if (o.curve) bend(o);
+      else o.initDimensions();
+      o.setCoords();
+    });
+    this.canvas.requestRenderAll();
+    this.commit();
+  }
+
+  // ───────────────────────── Arranging ─────────────────────────
+  /** Exact position and size, as the Inspector shows them: the box around the object, in page pixels. */
+  frame(o: FabricObject) {
+    const r = o.getBoundingRect();
+    return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), angle: Math.round(((o.angle % 360) + 360) % 360) };
+  }
+
+  setFrame(patch: Partial<{ x: number; y: number; w: number; h: number; angle: number }>) {
+    const o = this.active();
+    if (!o || o.locked) return;
+    if (patch.angle !== undefined) o.rotate(patch.angle);
+    if (patch.w !== undefined || patch.h !== undefined) {
+      const r = o.getBoundingRect();
+      const kx = patch.w !== undefined ? Math.max(1, patch.w) / Math.max(1, r.width) : 1;
+      const ky = patch.h !== undefined ? Math.max(1, patch.h) / Math.max(1, r.height) : 1;
+      if (isText(o)) {
+        if (!o.curve) o.set({ width: Math.max(8, o.width * kx) });
+        if (patch.h !== undefined) o.set({ fontSize: Math.max(4, o.fontSize * ky) });
+        if (o.curve) bend(o);
+        else o.initDimensions();
+      } else {
+        o.set({ scaleX: o.scaleX * kx, scaleY: o.scaleY * ky });
+      }
+    }
+    o.setCoords();
+    if (patch.x !== undefined || patch.y !== undefined) {
+      const r = o.getBoundingRect();
+      o.set({ left: o.left + ((patch.x ?? r.left) - r.left), top: o.top + ((patch.y ?? r.top) - r.top) });
+      o.setCoords();
+    }
+    this.canvas.requestRenderAll();
+    this.commit();
+  }
+
+  /** Line several selected objects up with each other. */
+  alignSelection(dir: AlignDir) {
+    const objs = this.actives();
+    if (objs.length < 2) return this.align(dir);
+    this.canvas.discardActiveObject();
+    const rects = objs.map((o) => o.getBoundingRect());
+    const L = Math.min(...rects.map((r) => r.left));
+    const T = Math.min(...rects.map((r) => r.top));
+    const Rr = Math.max(...rects.map((r) => r.left + r.width));
+    const Bb = Math.max(...rects.map((r) => r.top + r.height));
+    objs.forEach((o, i) => {
+      const r = rects[i];
+      if (dir === 'left') o.left += L - r.left;
+      if (dir === 'center') o.left += (L + Rr) / 2 - (r.left + r.width / 2);
+      if (dir === 'right') o.left += Rr - (r.left + r.width);
+      if (dir === 'top') o.top += T - r.top;
+      if (dir === 'middle') o.top += (T + Bb) / 2 - (r.top + r.height / 2);
+      if (dir === 'bottom') o.top += Bb - (r.top + r.height);
+      o.setCoords();
+    });
+    this.select(objs);
+    this.commit();
+  }
+
+  /** Give three or more selected objects equal gaps. */
+  distribute(axis: 'x' | 'y') {
+    const objs = this.actives();
+    if (objs.length < 3) return;
+    this.canvas.discardActiveObject();
+    const items = objs.map((o) => ({ o, r: o.getBoundingRect() })).sort((a, b) => (axis === 'x' ? a.r.left - b.r.left : a.r.top - b.r.top));
+    const size = (r: { width: number; height: number }) => (axis === 'x' ? r.width : r.height);
+    const start = axis === 'x' ? items[0].r.left : items[0].r.top;
+    const last = items[items.length - 1].r;
+    const end = axis === 'x' ? last.left + last.width : last.top + last.height;
+    const gap = (end - start - items.reduce((sum, it) => sum + size(it.r), 0)) / (items.length - 1);
+    let at = start;
+    items.forEach(({ o, r }) => {
+      if (axis === 'x') o.left += at - r.left;
+      else o.top += at - r.top;
+      o.setCoords();
+      at += size(r) + gap;
+    });
+    this.select(objs);
+    this.commit();
+  }
+
+  /** Turn the selection into a grid or a ring of copies, grouped. */
+  async repeat(opts: { kind: 'grid'; cols: number; rows: number; gap: number } | { kind: 'ring'; count: number; radius: number; spin: boolean }) {
+    if (this.active() instanceof ActiveSelection) this.group();
+    const src = this.active();
+    if (!src || src.locked) return;
+    const c = this.canvas;
+    const at = c.getObjects().indexOf(src);
+    const box = src.getBoundingRect();
+    const [cx, cy] = [box.left + box.width / 2, box.top + box.height / 2];
+    const spots: { x: number; y: number; angle: number }[] = [];
+    if (opts.kind === 'grid') {
+      const cols = clamp(Math.round(opts.cols), 1, 20);
+      const rows = clamp(Math.round(opts.rows), 1, 20);
+      const [sx, sy] = [box.width * (1 + opts.gap), box.height * (1 + opts.gap)];
+      for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) spots.push({ x: cx + (q - (cols - 1) / 2) * sx, y: cy + (r - (rows - 1) / 2) * sy, angle: 0 });
+    } else {
+      const n = clamp(Math.round(opts.count), 2, 60);
+      const rad = Math.min(this.w, this.h) * opts.radius;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+        spots.push({ x: cx + rad * Math.cos(a), y: cy + rad * Math.sin(a), angle: opts.spin ? (i / n) * 360 : 0 });
+      }
+    }
+    c.discardActiveObject();
+    const copies = await this.clones(spots.map(() => src));
+    copies.forEach((o, i) => {
+      o.set({ left: o.left + (spots[i].x - cx), top: o.top + (spots[i].y - cy) });
+      if (spots[i].angle) o.rotate(o.angle + spots[i].angle);
+    });
+    c.remove(src);
+    const g = new Group(copies, { id: uid(), name: opts.kind === 'grid' ? 'Grid of copies' : 'Ring of copies' });
+    this.applyMeta(g);
+    c.insertAt(Math.max(1, at), g);
+    this.select([g]);
+    this.commit();
+  }
+
+  // ───────────────────────── Colour tools ─────────────────────────
+  /** Every paint on the page, visited with a setter, including gradient stops and the background. */
+  private eachPaint(visit: (color: string, set: (next: string) => void) => void) {
+    const paintOf = (o: FabricObject, key: 'fill' | 'stroke') => {
+      const v = o[key] as unknown;
+      if (isPaint(v)) {
+        visit(v, (next) => {
+          o.set(key, next);
+          o.dirty = true;
+        });
+      } else if (v && typeof v === 'object' && Array.isArray((v as Gradient<'linear'>).colorStops)) {
+        (v as Gradient<'linear'>).colorStops.forEach((st) =>
+          visit(st.color, (next) => {
+            st.color = next;
+            o.dirty = true;
+          }),
+        );
+      }
+    };
+    const each = (o: FabricObject) => {
+      if (o instanceof Group) {
+        o.getObjects().forEach(each);
+        o.dirty = true;
+        return;
+      }
+      if (o instanceof FabricImage) return;
+      paintOf(o, 'fill');
+      if ((o.strokeWidth ?? 0) > 0) paintOf(o, 'stroke');
+    };
+    this.canvas.getObjects().forEach(each);
+  }
+
+  /** The colours this page uses, most used first. */
+  docColors(limit = 16): string[] {
+    const count = new Map<string, number>();
+    this.eachPaint((color) => {
+      const [r, g, b, a] = rgba(color);
+      if (a < 0.05) return;
+      const key = colorString(r, g, b, 1);
+      count.set(key, (count.get(key) ?? 0) + 1);
+    });
+    return [...count.entries()].sort((x, y) => y[1] - x[1]).slice(0, limit).map(([c]) => c);
+  }
+
+  /** Swap one colour for another everywhere on this page. */
+  replaceColor(from: string, to: string) {
+    const [tr, tg, tb] = rgba(to);
+    let n = 0;
+    this.eachPaint((color, set) => {
+      const [r, g, b, a] = rgba(color);
+      if (!sameColor(colorString(r, g, b, 1), from)) return;
+      set(colorString(tr, tg, tb, a));
+      n++;
+    });
+    this.canvas.requestRenderAll();
+    if (n) this.commit();
+    return n;
+  }
+
+  /** Recolour the page with a five-colour mood: darks stay dark, lights stay light. */
+  applyMood(colors: string[]) {
+    const mood = [...colors].sort((a, b) => luminance(rgba(a)) - luminance(rgba(b)));
+    const lums: number[] = [];
+    this.eachPaint((color) => lums.push(luminance(rgba(color))));
+    if (!lums.length) return;
+    const lo = Math.min(...lums);
+    const span = Math.max(...lums) - lo || 1;
+    this.eachPaint((color, set) => {
+      const src = rgba(color);
+      const pick = rgba(mood[Math.round(((luminance(src) - lo) / span) * (mood.length - 1))]);
+      set(colorString(pick[0], pick[1], pick[2], src[3]));
+    });
+    this.canvas.requestRenderAll();
+    this.commit();
+  }
+
+  /**
+   * Eyedropper: the next press on the stage picks the colour under it.
+   * Resolves with null if Escape is pressed or the spot is empty.
+   */
+  pickColor(): Promise<string | null> {
+    if (this.picking) return Promise.resolve(null);
+    const c = this.canvas;
+    const h = this.host;
+    const el = c.lowerCanvasEl;
+    const cursors = { d: c.defaultCursor, h: c.hoverCursor, m: c.moveCursor };
+    return new Promise((resolve) => {
+      let result: string | null = null;
+      const opts = { capture: true, passive: false } as const;
+      const finish = () => {
+        ['pointerdown', 'mousedown', 'touchstart'].forEach((t) => h.removeEventListener(t, down, opts));
+        window.removeEventListener('pointerup', up, true);
+        window.removeEventListener('keydown', key, true);
+        Object.assign(c, { defaultCursor: cursors.d, hoverCursor: cursors.h, moveCursor: cursors.m });
+        c.setCursor(cursors.d);
+        this.picking = false;
+        this.bump();
+        resolve(result);
+      };
+      // Fabric never sees this press, so the selection on the page is left alone.
+      const down = (e: Event) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.type !== 'pointerdown') return;
+        const pe = e as PointerEvent;
+        const r = el.getBoundingClientRect();
+        const k = el.width / r.width;
+        const px = el.getContext('2d')!.getImageData(Math.floor((pe.clientX - r.left) * k), Math.floor((pe.clientY - r.top) * k), 1, 1).data;
+        result = px[3] > 8 ? colorString(px[0], px[1], px[2], 1) : null;
+      };
+      const up = () => window.setTimeout(finish, 80);
+      const key = (e: KeyboardEvent) => {
+        if (e.key !== 'Escape') return;
+        e.stopPropagation();
+        finish();
+      };
+      ['pointerdown', 'mousedown', 'touchstart'].forEach((t) => h.addEventListener(t, down, opts));
+      window.addEventListener('pointerup', up, true);
+      window.addEventListener('keydown', key, true);
+      Object.assign(c, { defaultCursor: 'crosshair', hoverCursor: 'crosshair', moveCursor: 'crosshair' });
+      c.setCursor('crosshair');
+      this.picking = true;
+      this.bump();
+    });
+  }
+
+  // ───────────────────────── Batch pages ─────────────────────────
+  /** Names written in curly brackets in this page's text, such as {name} or {date}. */
+  placeholders(): string[] {
+    const found = new Set<string>();
+    const each = (o: FabricObject) => {
+      if (o instanceof Group) return o.getObjects().forEach(each);
+      if (isText(o)) for (const m of o.text.matchAll(/\{([^{}\n]{1,40})\}/g)) found.add(m[1].trim());
+    };
+    this.canvas.getObjects().forEach(each);
+    return [...found];
+  }
+
+  /** One new page per row, with each {placeholder} replaced by that row's value. */
+  batchPages(rows: Record<string, string>[]) {
+    return this.run(async () => {
+      if (!rows.length) return 0;
+      this.stash();
+      const made = rows.slice(0, 200).map((row) => {
+        const json = structuredClone(this.page.json);
+        const lookup = new Map(Object.entries(row).map(([k, v]) => [k.trim().toLowerCase(), v]));
+        walk(json.objects as Raw[], (o) => {
+          if (typeof o.text !== 'string' || !o.text.includes('{')) return;
+          o.text = o.text.replace(/\{([^{}\n]{1,40})\}/g, (m: string, key: string) => lookup.get(key.trim().toLowerCase()) ?? m);
+          delete o.styles; // per-letter styling would no longer line up with the new words
+        });
+        return { id: uid(), json, thumb: '', undo: [JSON.stringify(json)], redo: [] } as Page;
+      });
+      this.pages.splice(this.pageIndex + 1, 0, ...made);
+      this.refreshThumbs();
+      this.touch();
+      return made.length;
+    });
+  }
+
   // ───────────────────────── Templates and resizing ─────────────────────────
   private async placeTemplate(t: Template) {
     const b = new Builder(t.w, t.h);
@@ -1416,7 +2209,7 @@ export class Studio {
     this.bg.set('fill', b.bg);
     b.items.forEach((o) => {
       fitObject(o, s, dx, dy);
-      if (isText(o)) o.initDimensions();
+      layoutText(o);
       this.applyMeta(o);
       c.add(o);
     });
@@ -1523,7 +2316,7 @@ export class Studio {
     const z = v[0];
     try {
       const el = c.toCanvasElement(240 / (this.w * z), { left: v[4], top: v[5], width: this.w * z, height: this.h * z });
-      return el.toDataURL('image/jpeg', 0.72);
+      return thumbUrl(el, !this.background, 0.72);
     } catch {
       return this.page?.thumb ?? '';
     }
@@ -1534,21 +2327,52 @@ export class Studio {
       for (let i = 0; i < this.pages.length; i++) {
         if (this.dead) return;
         if (i === this.pageIndex) this.pages[i].thumb = this.thumbNow();
-        else if (!this.pages[i].thumb) this.pages[i].thumb = (await this.renderPage(i, 240 / this.w)).toDataURL('image/jpeg', 0.72);
+        else if (!this.pages[i].thumb) {
+          const clear = !this.pages[i].json.objects.find((o) => o.isBg)?.fill;
+          this.pages[i].thumb = thumbUrl(await this.renderPage(i, 240 / this.w), clear, 0.72);
+        }
       }
       this.bump();
     });
   }
 
-  /** Render any page at any scale on an off-screen canvas. */
-  async renderPage(i: number, scale: number): Promise<HTMLCanvasElement> {
+  /** Render any page at any scale on an off-screen canvas. `transparent` leaves the page colour out. */
+  async renderPage(i: number, scale: number, opts: { transparent?: boolean } = {}): Promise<HTMLCanvasElement> {
     const json = i === this.pageIndex ? this.snapshot() : this.pages[i].json;
     const data = this.expand(json);
+    if (opts.transparent) data.objects = data.objects.filter((o) => !o.isBg);
     await Promise.all(fontsIn(data.objects).map(ensureFont));
     const sc = new StaticCanvas(undefined, { width: this.w, height: this.h, enableRetinaScaling: false, renderOnAddRemove: false });
     await sc.loadFromJSON(data);
+    rebend(sc.getObjects());
     sc.renderAll();
     const out = sc.toCanvasElement(scale);
+    void sc.dispose();
+    return out;
+  }
+
+  /** Only what is selected, trimmed to its own edges, on a transparent background. */
+  async renderSelection(scale: number): Promise<HTMLCanvasElement | null> {
+    const objs = this.actives();
+    if (!objs.length) return null;
+    const ids = new Set(objs.map((o) => o.id));
+    const rects = objs.map((o) => {
+      const r = o.getBoundingRect();
+      const sh = o.shadow;
+      const pad = sh ? sh.blur * 2 + Math.max(Math.abs(sh.offsetX), Math.abs(sh.offsetY)) : 0;
+      return { l: r.left - pad, t: r.top - pad, r: r.left + r.width + pad, b: r.top + r.height + pad };
+    });
+    const L = Math.floor(Math.min(...rects.map((r) => r.l)));
+    const T = Math.floor(Math.min(...rects.map((r) => r.t)));
+    const W = Math.ceil(Math.max(...rects.map((r) => r.r))) - L;
+    const H = Math.ceil(Math.max(...rects.map((r) => r.b))) - T;
+    const data = this.expand(this.snapshot());
+    data.objects = data.objects.filter((o) => ids.has(o.id));
+    const sc = new StaticCanvas(undefined, { width: this.w, height: this.h, enableRetinaScaling: false, renderOnAddRemove: false });
+    await sc.loadFromJSON(data);
+    rebend(sc.getObjects());
+    sc.renderAll();
+    const out = sc.toCanvasElement(scale, { left: L, top: T, width: Math.max(1, W), height: Math.max(1, H) });
     void sc.dispose();
     return out;
   }
@@ -1557,6 +2381,7 @@ export class Studio {
     const json = i === this.pageIndex ? this.snapshot() : this.pages[i].json;
     const sc = new StaticCanvas(undefined, { width: this.w, height: this.h, enableRetinaScaling: false, renderOnAddRemove: false });
     await sc.loadFromJSON(this.expand(json));
+    rebend(sc.getObjects());
     const out = sc.toSVG({ width: `${this.w}`, height: `${this.h}`, viewBox: { x: 0, y: 0, width: this.w, height: this.h } });
     void sc.dispose();
     return out;

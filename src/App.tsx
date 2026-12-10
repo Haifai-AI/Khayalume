@@ -3,9 +3,10 @@ import { MotionConfig } from 'motion/react';
 import { Backdrop, CursorLight, LogoMark } from './components/Atmosphere';
 import { Nav } from './components/Nav';
 import { Hero } from './components/Hero';
-import { Disciplines } from './components/Disciplines';
-import { Bento } from './components/Bento';
-import { Finale, Footer } from './components/Finale';
+import { Tools } from './components/Tools';
+import { Gallery } from './components/Gallery';
+import { Pricing } from './components/Pricing';
+import { Finale, Footer, Questions } from './components/Finale';
 import { useGlassSpotlight } from './lib/useGlassSpotlight';
 
 // The design editor is a separate chunk: the homepage never pays for it.
@@ -28,8 +29,10 @@ function Home() {
       <Nav />
       <main className="relative z-10 overflow-x-clip">
         <Hero />
-        <Disciplines />
-        <Bento />
+        <Tools />
+        <Gallery />
+        <Pricing />
+        <Questions />
         <Finale />
       </main>
       <div className="relative z-10">
@@ -44,7 +47,7 @@ function EditorLoading() {
     <div className="fixed inset-0 grid place-items-center bg-abyss" role="status" aria-live="polite">
       <div className="flex flex-col items-center gap-5">
         <LogoMark className="h-20 w-16 animate-pulse" label="" />
-        <p className="font-display text-xl italic text-ivory/80">Opening your atelier…</p>
+        <p className="font-display text-xl italic text-ivory/80">Getting the editor ready…</p>
       </div>
     </div>
   );

@@ -13,8 +13,11 @@ import {
   ArrowUpToLine,
   Blend,
   Bold,
+  CaseSensitive,
   ChevronDown,
   Copy,
+  Crop,
+  Grid3x3,
   FlipHorizontal2,
   FlipVertical2,
   Group as GroupIcon,
@@ -28,7 +31,10 @@ import {
   MoveUp,
   PencilLine,
   Plus,
+  Rainbow,
+  Rows3,
   Scaling,
+  Shapes,
   SlidersHorizontal,
   Sparkles,
   SquareDashed,
@@ -39,9 +45,13 @@ import {
   Unlock,
   WholeWord,
 } from 'lucide-react';
+import { useState } from 'react';
 import {
   ActiveSelection,
+  BLEND_MODES,
   FILTER_PRESETS,
+  MASK_IDS,
+  maskPath,
   FabricImage,
   Group,
   NO_ADJUST,
@@ -50,10 +60,11 @@ import {
   type AlignDir,
   type FabricObject,
   type OrderDir,
+  type Overlay,
   type Studio,
 } from './core';
 import { FONTS, requestAllFonts } from './library';
-import { ColorField, ColorGrid, Divider, IconBtn, Label, Popover, Range } from './ui';
+import { ColorField, ColorGrid, Divider, IconBtn, Label, NumberField, Popover, Range, Segmented, Switch } from './ui';
 
 const QUICK = ['#000000', '#FFFFFF', '#FFF3E6', '#CDAA7D', '#641C34', '#C2557A', '#4FA387', '#6A8BE0'];
 const ALIGN_ICON = { left: AlignLeft, center: AlignCenter, right: AlignRight, justify: AlignJustify } as const;
@@ -161,6 +172,29 @@ function TextTools({ studio, t }: { studio: Studio; t: Textbox }) {
         <Range label="Letter spacing" value={t.charSpacing} min={-80} max={800} step={10} onChange={(v, done) => studio.update({ charSpacing: v }, done)} />
         <Range label="Line height" value={t.lineHeight} min={0.6} max={2.6} step={0.02} format={(v) => v.toFixed(2)} onChange={(v, done) => studio.update({ lineHeight: v }, done)} />
       </Popover>
+      <Popover label="Letter case" width={200} button={<CaseSensitive className="size-4" />}>
+        {(close) => (
+          <ul className="text-[13px]">
+            {(
+              [
+                ['upper', 'UPPER CASE'],
+                ['lower', 'lower case'],
+                ['title', 'Title Case'],
+              ] as const
+            ).map(([mode, label]) => (
+              <li key={mode}>
+                <button type="button" onClick={() => { studio.setCase(mode); close(); }} className="block w-full rounded-lg px-2.5 py-2 text-left hover:bg-ivory/10">
+                  {label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Popover>
+      <Popover label="Curve the text" button={<Rainbow className="size-4" />}>
+        <Range label="Curve" value={t.curve ?? 0} min={-100} max={100} format={(v) => (v ? `${v > 0 ? '+' : ''}${Math.round(v)}` : 'Straight')} onChange={(v, done) => studio.setCurve(Math.abs(v) < 4 ? 0 : v, done)} />
+        <p className="mt-1 text-[11px] leading-snug text-ivory/55">Right of centre arches the line, left of centre makes it smile. At either end it closes into a ring.</p>
+      </Popover>
       <IconBtn label="Edit text" onClick={() => studio.editText()}>
         <PencilLine className="size-4" />
         <span className="hidden lg:inline">Edit</span>
@@ -256,6 +290,42 @@ function ImageTools({ studio, img }: { studio: Studio; img: FabricImage }) {
           Reset
         </button>
       </Popover>
+      <Popover label="Crop" button={<><Crop className="size-4" /><span className="hidden lg:inline">Crop</span></>}>
+        {(() => {
+          const crop = studio.imageCrop(img);
+          const pc = (v: number) => `${Math.round(v * 100)}%`;
+          return (
+            <>
+              <Range label="Trim left" value={crop.l} min={0} max={0.9} step={0.005} format={pc} onChange={(v, done) => studio.setImageCrop({ l: v }, done)} />
+              <Range label="Trim right" value={crop.r} min={0} max={0.9} step={0.005} format={pc} onChange={(v, done) => studio.setImageCrop({ r: v }, done)} />
+              <Range label="Trim top" value={crop.t} min={0} max={0.9} step={0.005} format={pc} onChange={(v, done) => studio.setImageCrop({ t: v }, done)} />
+              <Range label="Trim bottom" value={crop.b} min={0} max={0.9} step={0.005} format={pc} onChange={(v, done) => studio.setImageCrop({ b: v }, done)} />
+              <button type="button" onClick={() => studio.setImageCrop({ l: 0, t: 0, r: 0, b: 0 })} className="mt-2 w-full rounded-lg border border-gold/25 py-1.5 text-xs hover:bg-ivory/10">
+                Show the whole picture
+              </button>
+            </>
+          );
+        })()}
+      </Popover>
+      <Popover label="Cut to a shape" width={276} button={<><Shapes className="size-4" /><span className="hidden xl:inline">Shape</span></>}>
+        <Label>Cut the picture to a shape</Label>
+        <div className="grid grid-cols-5 gap-1.5">
+          <button type="button" onClick={() => studio.setImageMask('')} className={`aspect-square rounded-lg border text-[10px] ${!img.mask ? 'border-gold bg-gold/20 text-gold-light' : 'border-gold/20 hover:bg-ivory/10'}`}>
+            None
+          </button>
+          {MASK_IDS.map((id) => {
+            const m = maskPath(id);
+            if (!m) return null;
+            return (
+              <button key={id} type="button" aria-label={`Cut to ${id}`} onClick={() => studio.setImageMask(id)} className={`grid aspect-square place-items-center rounded-lg border ${img.mask === id ? 'border-gold bg-gold/20 text-gold-light' : 'border-gold/20 text-ivory/80 hover:bg-ivory/10'}`}>
+                <svg viewBox={`-6 -6 ${m.box + 12} ${m.box + 12}`} className="size-7" aria-hidden>
+                  <path d={m.d} fill="currentColor" />
+                </svg>
+              </button>
+            );
+          })}
+        </div>
+      </Popover>
       <Popover label="Round the corners" button={<Scaling className="size-4" />}>
         <Range label="Corner rounding" value={img.round ?? 0} min={0} max={0.5} step={0.01} format={(v) => `${Math.round(v * 200)}%`} onChange={(v, done) => studio.setImageRound(v, done)} />
         <p className="mt-1 text-[11px] leading-snug text-ivory/55">100% turns a square image into a circle.</p>
@@ -323,6 +393,90 @@ function Effects({ studio, o }: { studio: Studio; o: FabricObject }) {
   );
 }
 
+function Inspector({ studio, o }: { studio: Studio; o: FabricObject }) {
+  const f = studio.frame(o);
+  return (
+    <>
+      <Label>Exact position and size</Label>
+      <div className="grid grid-cols-2 gap-1.5">
+        <NumberField label="X" value={f.x} onCommit={(x) => studio.setFrame({ x })} />
+        <NumberField label="Y" value={f.y} onCommit={(y) => studio.setFrame({ y })} />
+        <NumberField label="W" value={f.w} onCommit={(w) => studio.setFrame({ w })} />
+        <NumberField label="H" value={f.h} onCommit={(h) => studio.setFrame({ h })} />
+        <NumberField label="Turn" value={f.angle} suffix="°" onCommit={(angle) => studio.setFrame({ angle })} />
+      </div>
+    </>
+  );
+}
+
+/** Turn the selection into a grid or a ring of copies. */
+function RepeatMenu({ studio }: { studio: Studio }) {
+  const [kind, setKind] = useState<'grid' | 'ring'>('ring');
+  const [cols, setCols] = useState(4);
+  const [rows, setRows] = useState(3);
+  const [gap, setGap] = useState(0.2);
+  const [count, setCount] = useState(8);
+  const [radius, setRadius] = useState(0.22);
+  const [spin, setSpin] = useState(true);
+  const dots =
+    kind === 'grid'
+      ? Array.from({ length: cols * rows }, (_, i) => ({ x: 50 + ((i % cols) - (cols - 1) / 2) * Math.min(14, 80 / cols), y: 32 + (Math.floor(i / cols) - (rows - 1) / 2) * Math.min(10, 52 / rows) }))
+      : Array.from({ length: count }, (_, i) => ({ x: 50 + 24 * Math.cos((i / count) * Math.PI * 2 - Math.PI / 2), y: 32 + 24 * Math.sin((i / count) * Math.PI * 2 - Math.PI / 2) }));
+  return (
+    <Popover label="Repeat" width={270} button={<><Grid3x3 className="size-4" /><span className="hidden xl:inline">Repeat</span></>}>
+      {(close) => (
+        <>
+          <Segmented
+            value={kind}
+            options={[
+              { id: 'ring', label: 'In a ring' },
+              { id: 'grid', label: 'In a grid' },
+            ]}
+            onChange={setKind}
+          />
+          <svg viewBox="0 0 100 64" className="my-2 h-20 w-full rounded-lg bg-abyss/50" aria-hidden>
+            {dots.map((d, i) => (
+              <circle key={i} cx={d.x} cy={d.y} r={kind === 'grid' ? 2.4 : 2.8} fill="#CDAA7D" />
+            ))}
+          </svg>
+          {kind === 'grid' ? (
+            <>
+              <Range label="Columns" value={cols} min={1} max={12} onChange={(v) => setCols(v)} />
+              <Range label="Rows" value={rows} min={1} max={12} onChange={(v) => setRows(v)} />
+              <Range label="Gap" value={gap} min={-0.5} max={2} step={0.02} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => setGap(v)} />
+            </>
+          ) : (
+            <>
+              <Range label="Copies" value={count} min={2} max={36} onChange={(v) => setCount(v)} />
+              <Range label="Ring size" value={radius} min={0.04} max={0.5} step={0.005} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => setRadius(v)} />
+              <Switch label="Turn each copy to face outward" checked={spin} onChange={setSpin} />
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              void studio.repeat(kind === 'grid' ? { kind, cols, rows, gap } : { kind, count, radius, spin });
+              close();
+            }}
+            className="btn-gold mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-lg text-xs font-semibold"
+          >
+            <Rows3 className="size-4" /> Make the copies
+          </button>
+          <p className="mt-2 text-[11px] leading-snug text-ivory/55">The copies arrive as one group. Ungroup it to change a single piece.</p>
+        </>
+      )}
+    </Popover>
+  );
+}
+
+const OVERLAYS: { id: Overlay; label: string }[] = [
+  { id: 'none', label: 'Off' },
+  { id: 'thirds', label: 'Thirds' },
+  { id: 'columns', label: 'Columns' },
+  { id: 'grid', label: 'Grid' },
+  { id: 'margins', label: 'Margins' },
+];
+
 export function Toolbar({ studio }: { studio: Studio }) {
   const a = studio.active();
   const objs = studio.actives();
@@ -335,14 +489,23 @@ export function Toolbar({ studio }: { studio: Studio }) {
     return (
       <div className="ed-scroll flex h-12 shrink-0 items-center gap-1 overflow-x-auto border-b border-gold/15 bg-[#22080F] px-3">
         <ColorField label="Page background" value={studio.background} allowNone gradients onChange={(c) => studio.setBackground(c)} />
-        <span className="shrink-0 px-1 text-[13px] text-ivory/70">Background</span>
+        <span className="shrink-0 px-1 text-[13px] text-ivory/70">Page colour</span>
+        <IconBtn label="Transparent page: nothing behind your design" active={!studio.background} onClick={() => studio.setBackground(studio.background ? '' : '#FFFFFF')}>
+          <SquareDashed className="size-4" />
+          <span className="hidden sm:inline">Transparent</span>
+        </IconBtn>
         <Divider />
+        <Popover label="Layout guides" width={230} button={<><Grid3x3 className="size-4" /><span className="hidden sm:inline">Guides</span></>}>
+          <Label>Guides on screen only</Label>
+          <Segmented cols={3} value={studio.overlay} options={OVERLAYS.map((x) => ({ id: x.id, label: x.label }))} onChange={(v) => studio.setOverlay(v)} />
+          <p className="mt-2 text-[11px] leading-snug text-ivory/55">Guides help you line things up. They never appear in an export.</p>
+        </Popover>
         <IconBtn label="Hand tool: drag to move around" active={studio.hand} onClick={() => studio.setHand(!studio.hand)}>
           <Hand className="size-4" />
           <span className="hidden sm:inline">Move view</span>
         </IconBtn>
         <span className="ml-auto hidden shrink-0 pl-3 text-xs text-ivory/45 md:block">
-          {studio.drawing ? 'Drawing — pick another tool to stop' : 'Select anything on the page to edit it'}
+          {studio.picking ? 'Click anywhere on the page to pick its colour' : studio.drawing ? 'Drawing. Open another panel to stop.' : 'Select anything on the page to edit it'}
         </span>
       </div>
     );
@@ -357,11 +520,18 @@ export function Toolbar({ studio }: { studio: Studio }) {
           {allText ? <TextTools studio={studio} t={o as Textbox} /> : !multi && o instanceof FabricImage ? <ImageTools studio={studio} img={o} /> : !multi ? <ShapeTools studio={studio} o={o} /> : <ColorField label="Colour" value={studio.colorOf(o)} onChange={(c, done) => studio.setColor(c || '#000000', done)} />}
           <Divider />
           <Effects studio={studio} o={o} />
-          <Popover label="Transparency" button={<Blend className="size-4" />}>
+          <Popover label="Opacity and blending" width={270} button={<Blend className="size-4" />}>
             <Range label="Opacity" value={Math.round((o.opacity ?? 1) * 100)} min={0} max={100} format={(v) => `${v}%`} onChange={(v, done) => studio.update({ opacity: v / 100 }, done)} />
+            <div className="mt-2">
+              <Label>Blend with what is underneath</Label>
+            </div>
+            <Segmented cols={3} value={(o.globalCompositeOperation || 'source-over') as GlobalCompositeOperation} options={BLEND_MODES.map((m) => ({ id: m.id, label: m.name }))} onChange={(v) => studio.update({ globalCompositeOperation: v })} />
           </Popover>
-          <Popover label="Position" width={250} button={<><Layers2 className="size-4" /><span className="hidden sm:inline">Position</span></>}>
-            <Label>Layer order</Label>
+          <Popover label="Position" width={270} button={<><Layers2 className="size-4" /><span className="hidden sm:inline">Position</span></>}>
+            <Inspector studio={studio} o={a} />
+            <div className="mt-3">
+              <Label>Layer order</Label>
+            </div>
             <div className="grid grid-cols-2 gap-1.5">
               {ORDER.map(({ dir, label, Icon }) => (
                 <button key={dir} type="button" onClick={() => studio.order(dir)} className="flex items-center gap-2 rounded-lg border border-gold/20 px-2.5 py-2 text-xs hover:bg-ivory/10">
@@ -379,7 +549,30 @@ export function Toolbar({ studio }: { studio: Studio }) {
                 </button>
               ))}
             </div>
+            {multi && (
+              <>
+                <div className="mt-3">
+                  <Label>Align to each other</Label>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {ALIGN.map(({ dir, label, Icon }) => (
+                    <button key={dir} type="button" onClick={() => studio.alignSelection(dir)} className="flex items-center gap-1.5 rounded-lg border border-gold/20 px-2 py-2 text-xs hover:bg-ivory/10">
+                      <Icon className="size-4 shrink-0 text-gold" /> {label}
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                  <button type="button" disabled={objs.length < 3} onClick={() => studio.distribute('x')} className="rounded-lg border border-gold/20 px-2 py-2 text-xs hover:bg-ivory/10 disabled:opacity-35">
+                    Even gaps across
+                  </button>
+                  <button type="button" disabled={objs.length < 3} onClick={() => studio.distribute('y')} className="rounded-lg border border-gold/20 px-2 py-2 text-xs hover:bg-ivory/10 disabled:opacity-35">
+                    Even gaps down
+                  </button>
+                </div>
+              </>
+            )}
           </Popover>
+          <RepeatMenu studio={studio} />
           <IconBtn label="Flip horizontally" onClick={() => studio.flip('x')}>
             <FlipHorizontal2 className="size-4" />
           </IconBtn>

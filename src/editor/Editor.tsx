@@ -1,29 +1,33 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   Check,
   ChevronLeft,
+  ClipboardCopy,
   CopyPlus,
   Download,
   FileJson,
   FilePlus2,
   FolderOpen,
+  Image as ImageIcon,
   Layers,
   LayoutTemplate,
   LoaderCircle,
   Maximize,
   Menu,
+  Orbit,
   PaintBucket,
   Pencil,
   Plus,
   Redo2,
   Ruler,
+  Search,
   Shapes,
+  Table2,
   Trash2,
   Type,
   Undo2,
-  Upload,
   X,
   ZoomIn,
   ZoomOut,
@@ -31,28 +35,43 @@ import {
 } from 'lucide-react';
 import { LogoMark } from '../components/Atmosphere';
 import { Studio, type Template } from './core';
-import { SIZES } from './library';
-import { PANEL_TITLES, Panel, TemplateTile, type PanelId } from './Panels';
+import { defaults, FORGE } from '../lib/forge';
+import { SHAPES, SIZES } from './library';
+import { PANEL_TITLES, Panel, TemplateTile, useTemplateFilter, type PanelId } from './Panels';
 import { deleteDesign, lastDesignId, listDesigns, type DesignMeta } from './store';
 import { DISCIPLINE_TEMPLATE, TEMPLATES } from './templates';
 import { Toolbar } from './Toolbar';
-import { Divider, IconBtn, Label, Popover, Toast } from './ui';
+import { Divider, IconBtn, Label, Popover, Range, StudioContext, Switch, Toast } from './ui';
 import { zip } from './zip';
 
 const RAIL: { id: PanelId; Icon: LucideIcon }[] = [
   { id: 'templates', Icon: LayoutTemplate },
   { id: 'elements', Icon: Shapes },
+  { id: 'forge', Icon: Orbit },
   { id: 'text', Icon: Type },
-  { id: 'uploads', Icon: Upload },
+  { id: 'uploads', Icon: ImageIcon },
   { id: 'draw', Icon: Pencil },
   { id: 'background', Icon: PaintBucket },
   { id: 'layers', Icon: Layers },
+  { id: 'batch', Icon: Table2 },
 ];
 
 /** Browsers refuse canvases beyond roughly this many pixels (the limit on iPad Safari). */
 const MAX_PIXELS = 16_000_000;
 
-type Format = 'png' | 'jpg' | 'pdf' | 'svg';
+type Format = 'png' | 'jpg' | 'webp' | 'pdf' | 'svg';
+
+interface ExportOpts {
+  format: Format;
+  scale: number;
+  all: boolean;
+  /** Leave the page colour out (PNG and WebP only). */
+  transparent: boolean;
+  /** Only the selected objects, trimmed to their own edges. */
+  selection: boolean;
+  /** 0.4 to 1, for JPG and WebP. */
+  quality: number;
+}
 
 const slug = (name: string) => name.trim().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase() || 'design';
 
@@ -82,12 +101,31 @@ function onWhite(c: HTMLCanvasElement): HTMLCanvasElement {
   return out;
 }
 
-async function exportDesign(studio: Studio, format: Format, scale: number, all: boolean) {
-  const pages = all ? studio.pages.map((_, i) => i) : [studio.pageIndex];
+/** Encode a canvas. Browsers that cannot write WebP hand back a PNG, so the extension follows the real type. */
+async function encode(c: HTMLCanvasElement, format: Format, quality: number): Promise<{ blob: Blob; ext: string }> {
+  if (format === 'jpg') return { blob: await toBlob(onWhite(c), 'image/jpeg', quality), ext: 'jpg' };
+  if (format === 'webp') {
+    const blob = await toBlob(c, 'image/webp', quality);
+    return { blob, ext: blob.type === 'image/webp' ? 'webp' : 'png' };
+  }
+  return { blob: await toBlob(c, 'image/png'), ext: 'png' };
+}
+
+/** Returns a note for the person when the result differs from what they asked for. */
+async function exportDesign(studio: Studio, o: ExportOpts): Promise<string | void> {
   const base = slug(studio.name);
   const { w, h } = studio;
 
-  if (format === 'pdf') {
+  if (o.selection) {
+    const c = await studio.renderSelection(o.scale);
+    if (!c) throw new Error('Select something first');
+    const { blob, ext } = await encode(c, o.format === 'jpg' || o.format === 'webp' ? o.format : 'png', o.quality);
+    return download(blob, `${base}-selection.${ext}`);
+  }
+
+  const pages = o.all ? studio.pages.map((_, i) => i) : [studio.pageIndex];
+
+  if (o.format === 'pdf') {
     const { jsPDF } = await import('jspdf');
     const orientation = w > h ? 'landscape' : 'portrait';
     const pdf = new jsPDF({ unit: 'px', format: [w, h], orientation, hotfixes: ['px_scaling'], compress: true });
@@ -101,41 +139,75 @@ async function exportDesign(studio: Studio, format: Format, scale: number, all: 
   }
 
   const files: { name: string; blob: Blob }[] = [];
+  let fellBack = false;
   for (const i of pages) {
     const suffix = pages.length > 1 ? `-${String(i + 1).padStart(2, '0')}` : '';
-    if (format === 'svg') {
+    if (o.format === 'svg') {
       files.push({ name: `${base}${suffix}.svg`, blob: new Blob([await studio.pageSvg(i)], { type: 'image/svg+xml' }) });
     } else {
-      const c = await studio.renderPage(i, scale);
-      const blob = format === 'png' ? await toBlob(c, 'image/png') : await toBlob(onWhite(c), 'image/jpeg', 0.92);
-      files.push({ name: `${base}${suffix}.${format}`, blob });
+      const c = await studio.renderPage(i, o.scale, { transparent: o.transparent && o.format !== 'jpg' });
+      const { blob, ext } = await encode(c, o.format, o.quality);
+      if (ext !== o.format) fellBack = true;
+      files.push({ name: `${base}${suffix}.${ext}`, blob });
     }
   }
   if (files.length === 1) download(files[0].blob, files[0].name);
   else download(await zip(files), `${base}.zip`);
+  if (fellBack) return 'This browser cannot write WebP, so you got a PNG';
+}
+
+/** Put the page, or the selection, on the clipboard as a PNG. */
+function copyImage(studio: Studio, selection: boolean, transparent: boolean): Promise<void> {
+  if (!navigator.clipboard || typeof ClipboardItem === 'undefined') return Promise.reject(new Error('This browser cannot copy images'));
+  // Safari only allows the write if it starts inside the tap, so the image is handed over as a promise.
+  const png = (async () => {
+    const scale = Math.min(1, Math.sqrt(MAX_PIXELS / (studio.w * studio.h)));
+    const c = selection ? await studio.renderSelection(scale) : await studio.renderPage(studio.pageIndex, scale, { transparent });
+    if (!c) throw new Error('Select something first');
+    return toBlob(c, 'image/png');
+  })();
+  return navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
 }
 
 // ───────────────────────── Export menu ─────────────────────────
+const FORMAT_INFO: Record<Format, string> = {
+  png: 'Sharp edges and real transparency. The safe choice.',
+  jpg: 'Small files for photos. No transparency: clear areas turn white.',
+  webp: 'Smaller than PNG and keeps transparency. Good for websites.',
+  pdf: 'For printing. Every page goes into one file.',
+  svg: 'Stays sharp at any size. Fonts have to be installed where it is opened, and blend modes and curved text may not survive.',
+};
+
 function ExportMenu({ studio, notify }: { studio: Studio; notify: (m: string) => void }) {
   const [format, setFormat] = useState<Format>('png');
   const [scale, setScale] = useState(1);
   const [all, setAll] = useState(false);
+  const [transparent, setTransparent] = useState(false);
+  const [selection, setSelection] = useState(false);
+  const [quality, setQuality] = useState(90);
   const [busy, setBusy] = useState(false);
   const many = studio.pages.length > 1;
-  const scales = [1, 2, 3].filter((s) => s === 1 || studio.w * studio.h * s * s <= MAX_PIXELS);
+  const hasSelection = studio.actives().length > 0;
+  const scales = [1, 2, 3, 4].filter((s) => s === 1 || studio.w * studio.h * s * s <= MAX_PIXELS);
   const useScale = scales.includes(scale) ? scale : 1;
-  const raster = format === 'png' || format === 'jpg';
-  const info: Record<Format, string> = {
-    png: 'Best for sharing. Keeps a transparent background.',
-    jpg: 'Smaller files. Transparent areas become white.',
-    pdf: 'For printing and documents. Every page in one file.',
-    svg: 'Scalable vector. Fonts must be installed where it is opened.',
-  };
+  const raster = format === 'png' || format === 'jpg' || format === 'webp';
+  const alpha = format === 'png' || format === 'webp';
+  const onlySelection = selection && hasSelection && raster;
+  // A page with no colour is already transparent: say so rather than offer a switch that does nothing.
+  const bare = !studio.background;
+
   const run = async (close: () => void) => {
     setBusy(true);
     try {
-      await exportDesign(studio, format, useScale, format === 'pdf' ? many : all && many);
-      notify('Download started');
+      const note = await exportDesign(studio, {
+        format,
+        scale: useScale,
+        all: format === 'pdf' ? many : all && many && !onlySelection,
+        transparent: transparent || bare,
+        selection: onlySelection,
+        quality: quality / 100,
+      });
+      notify(note ?? 'Download started');
       close();
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Export failed');
@@ -143,10 +215,20 @@ function ExportMenu({ studio, notify }: { studio: Studio; notify: (m: string) =>
       setBusy(false);
     }
   };
+  const copy = (close: () => void) => {
+    copyImage(studio, onlySelection, transparent || bare).then(
+      () => {
+        notify(onlySelection ? 'Selection copied' : 'Page copied');
+        close();
+      },
+      (err: unknown) => notify(err instanceof Error && err.message ? err.message : 'Could not copy'),
+    );
+  };
+
   return (
     <Popover
       label="Export"
-      width={300}
+      width={316}
       buttonClass="btn-gold !text-velvet px-3.5 font-semibold hover:!bg-transparent"
       button={
         <>
@@ -158,54 +240,178 @@ function ExportMenu({ studio, notify }: { studio: Studio; notify: (m: string) =>
       {(close) => (
         <>
           <Label>File type</Label>
-          <div className="grid grid-cols-4 gap-1.5">
-            {(['png', 'jpg', 'pdf', 'svg'] as Format[]).map((f) => (
+          <div className="grid grid-cols-5 gap-1.5">
+            {(['png', 'jpg', 'webp', 'pdf', 'svg'] as Format[]).map((f) => (
               <button
                 key={f}
                 type="button"
+                aria-pressed={format === f}
                 onClick={() => setFormat(f)}
-                className={`rounded-lg border py-2 text-xs font-semibold uppercase ${format === f ? 'border-gold bg-gold/20 text-gold-light' : 'border-gold/20 hover:bg-ivory/10'}`}
+                className={`rounded-lg border py-2 text-[11px] font-semibold uppercase ${format === f ? 'border-gold bg-gold/20 text-gold-light' : 'border-gold/20 hover:bg-ivory/10'}`}
               >
                 {f}
               </button>
             ))}
           </div>
-          <p className="mt-2 text-[11px] leading-snug text-ivory/55">{info[format]}</p>
+          <p className="mt-2 text-[11px] leading-snug text-ivory/55">{FORMAT_INFO[format]}</p>
           {raster && (
             <>
               <div className="mt-3">
                 <Label>Size</Label>
               </div>
-              <div className="grid grid-cols-3 gap-1.5">
+              <div className="grid grid-cols-4 gap-1.5">
                 {scales.map((s) => (
                   <button
                     key={s}
                     type="button"
+                    aria-pressed={useScale === s}
                     onClick={() => setScale(s)}
                     className={`rounded-lg border px-1 py-2 text-center text-xs ${useScale === s ? 'border-gold bg-gold/20 text-gold-light' : 'border-gold/20 hover:bg-ivory/10'}`}
                   >
                     <span className="block font-semibold">{s}×</span>
-                    <span className="block text-[10px] text-ivory/55">
-                      {studio.w * s} × {studio.h * s}
+                    <span className="block text-[9px] text-ivory/55">
+                      {studio.w * s}×{studio.h * s}
                     </span>
                   </button>
                 ))}
               </div>
             </>
           )}
-          {many && format !== 'pdf' && (
-            <label className="mt-3 flex cursor-pointer items-center gap-2 text-xs text-ivory/85">
-              <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} className="size-4 accent-[#CDAA7D]" />
-              All {studio.pages.length} pages, as a .zip
-            </label>
+          {(format === 'jpg' || format === 'webp') && (
+            <div className="mt-3">
+              <Range label="Quality" value={quality} min={40} max={100} step={1} onChange={setQuality} format={(v) => `${v}%`} />
+            </div>
           )}
-          <button type="button" disabled={busy} onClick={() => void run(close)} className="btn-gold mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold disabled:opacity-60">
-            {busy ? <LoaderCircle className="spin-slow size-4" /> : <Download className="size-4" />}
-            {busy ? 'Preparing…' : 'Download'}
-          </button>
+          <div className="mt-3 space-y-2.5">
+            {alpha && !onlySelection && (bare ? <p className="text-[11px] leading-snug text-ivory/60">This page has no colour, so the file comes out transparent.</p> : <Switch label="Transparent background" checked={transparent} onChange={setTransparent} />)}
+            {raster && <Switch label={hasSelection ? 'Only what I have selected' : 'Only what I have selected (nothing is)'} checked={onlySelection} onChange={(v) => (hasSelection ? setSelection(v) : notify('Select something on the page first'))} />}
+            {many && format !== 'pdf' && !onlySelection && <Switch label={`All ${studio.pages.length} pages, zipped`} checked={all} onChange={setAll} />}
+          </div>
+          <div className="mt-4 flex gap-2">
+            <button type="button" disabled={busy} onClick={() => void run(close)} className="btn-gold flex h-10 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-semibold disabled:opacity-60">
+              {busy ? <LoaderCircle className="spin-slow size-4" /> : <Download className="size-4" />}
+              {busy ? 'Preparing…' : 'Download'}
+            </button>
+            {raster && (
+              <button type="button" onClick={() => copy(close)} title="Copy as an image" aria-label="Copy as an image" className="grid h-10 w-11 shrink-0 place-items-center rounded-xl border border-gold/30 text-ivory/85 hover:bg-ivory/10">
+                <ClipboardCopy className="size-4" />
+              </button>
+            )}
+          </div>
         </>
       )}
     </Popover>
+  );
+}
+
+// ───────────────────────── Quick find ─────────────────────────
+interface Command {
+  label: string;
+  hint: string;
+  run: () => void;
+}
+
+function QuickFind({ studio, onClose, openPanel, openStart, notify }: { studio: Studio; onClose: () => void; openPanel: (id: PanelId) => void; openStart: () => void; notify: (m: string) => void }) {
+  const [q, setQ] = useState('');
+  const [at, setAt] = useState(0);
+  const listRef = useRef<HTMLUListElement>(null);
+
+  const commands = useMemo<Command[]>(() => {
+    const act = (label: string, run: () => void, hint = 'Do'): Command => ({ label, hint, run });
+    return [
+      act('Add a heading', () => void studio.addText('heading')),
+      act('Add a subheading', () => void studio.addText('subheading')),
+      act('Add body text', () => void studio.addText('body')),
+      act('Add a page', () => void studio.addPage()),
+      act('Duplicate this page', () => void studio.duplicatePage()),
+      act('Make the page transparent', () => studio.setBackground('')),
+      act('Give the page a white background', () => studio.setBackground('#FFFFFF')),
+      act('Show guides: thirds', () => studio.setOverlay('thirds')),
+      act('Show guides: columns', () => studio.setOverlay('columns')),
+      act('Show guides: grid', () => studio.setOverlay('grid')),
+      act('Show guides: margins', () => studio.setOverlay('margins')),
+      act('Hide guides', () => studio.setOverlay('none')),
+      act('Pick a colour from the page', () => void studio.pickColor().then((c) => c && void navigator.clipboard?.writeText(c).then(() => notify(`${c} copied`), () => notify(c)))),
+      act('Select everything', () => studio.selectAll()),
+      act('Group the selection', () => studio.group()),
+      act('Ungroup', () => studio.ungroup()),
+      act('Duplicate the selection', () => void studio.duplicate()),
+      act('Lock or unlock the selection', () => studio.toggleLock()),
+      act('Flip left to right', () => studio.flip('x')),
+      act('Flip top to bottom', () => studio.flip('y')),
+      act('Bring to the front', () => studio.order('front')),
+      act('Send to the back', () => studio.order('back')),
+      act('Fit the page to the screen', () => studio.fit()),
+      act('Zoom to 100%', () => studio.setZoom(1)),
+      act('Undo', () => void studio.undo()),
+      act('Redo', () => void studio.redo()),
+      act('Save now', () => void studio.save().then((ok) => notify(ok ? 'Saved in this browser' : 'Could not save: storage is unavailable'))),
+      act('New design', openStart),
+      ...(Object.keys(PANEL_TITLES) as PanelId[]).map((id) => act(`Open ${PANEL_TITLES[id]}`, () => openPanel(id), 'Panel')),
+      ...SHAPES.map((d) => act(d.name, () => studio.addShape(d), 'Shape')),
+      ...FORGE.map((f) => act(f.name, () => studio.addForge(f.id, defaults(f), 1 + Math.floor(Math.random() * 9999)), 'Pattern')),
+      ...TEMPLATES.map((t) => act(t.name, () => void studio.applyTemplate(t), 'Template')),
+    ];
+  }, [studio, openPanel, openStart, notify]);
+
+  const needle = q.trim().toLowerCase();
+  const found = useMemo(() => {
+    if (!needle) return commands.slice(0, 40);
+    const words = needle.split(/\s+/);
+    const hay = (c: Command) => `${c.label} ${c.hint}`.toLowerCase();
+    return commands
+      .filter((c) => words.every((w) => hay(c).includes(w)))
+      .sort((a, b) => Number(b.label.toLowerCase().startsWith(needle)) - Number(a.label.toLowerCase().startsWith(needle)))
+      .slice(0, 60);
+  }, [commands, needle]);
+  const cur = Math.min(at, Math.max(0, found.length - 1));
+
+  useEffect(() => {
+    listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+  }, [cur]);
+
+  const pick = (c?: Command) => {
+    if (!c) return;
+    onClose();
+    c.run();
+  };
+
+  return (
+    <div className="fixed inset-0 z-[80] flex items-start justify-center bg-abyss/70 p-3 pt-[12vh]" role="dialog" aria-modal="true" aria-label="Quick find" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="w-full max-w-[520px] overflow-hidden rounded-2xl border border-gold/30 bg-[#22080F] shadow-2xl">
+        <label className="flex items-center gap-2.5 border-b border-gold/15 px-4">
+          <Search className="size-4 shrink-0 text-gold" />
+          <input
+            autoFocus
+            value={q}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setAt(0);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowDown') (e.preventDefault(), setAt(Math.min(found.length - 1, cur + 1)));
+              else if (e.key === 'ArrowUp') (e.preventDefault(), setAt(Math.max(0, cur - 1)));
+              else if (e.key === 'Enter') pick(found[cur]);
+              else if (e.key === 'Escape') onClose();
+            }}
+            placeholder="Type what you want: “hexagon”, “transparent”, “menu”…"
+            aria-label="Find a tool, a shape or a template"
+            className="h-12 min-w-0 flex-1 bg-transparent text-[15px] text-ivory !outline-none placeholder:text-ivory/40"
+          />
+        </label>
+        <ul ref={listRef} role="listbox" aria-label="Results" className="ed-scroll max-h-[46vh] overflow-y-auto p-1.5">
+          {!found.length && <li className="px-3 py-6 text-center text-sm text-ivory/55">Nothing by that name.</li>}
+          {found.map((c, i) => (
+            <li key={`${c.hint}-${c.label}-${i}`} role="option" aria-selected={i === cur}>
+              <button type="button" onClick={() => pick(c)} onPointerMove={() => setAt(i)} className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-[13px] ${i === cur ? 'bg-gold/20 text-ivory' : 'text-ivory/85'}`}>
+                <span className="truncate">{c.label}</span>
+                <span className="shrink-0 text-[10px] uppercase tracking-[0.14em] text-ivory/45">{c.hint}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
   );
 }
 
@@ -273,6 +479,7 @@ function StartDialog({ studio, onClose, notify }: { studio: Studio; onClose: () 
   const [w, setW] = useState(1080);
   const [h, setH] = useState(1080);
   const fileRef = useRef<HTMLInputElement>(null);
+  const { list, controls } = useTemplateFilter();
 
   useEffect(() => {
     void listDesigns().then((all) => setRecent(all.filter((d) => d.id !== studio.id)));
@@ -311,12 +518,12 @@ function StartDialog({ studio, onClose, notify }: { studio: Studio; onClose: () 
           <X className="size-5" />
         </button>
         <h2 className="font-display text-[2rem] font-semibold leading-tight text-ivory sm:text-[2.4rem]">
-          What will you <span className="gold-text italic">create</span> today?
+          Start <span className="gold-text italic">something</span>
         </h2>
-        <p className="mt-1 text-sm text-ivory/60">Pick a size or start from a template. You can change either later.</p>
+        <p className="mt-1 text-sm text-ivory/60">Choose a size, or borrow a layout and change everything in it. Neither choice is final.</p>
 
         <div className="mt-6">
-          <Label>Start blank</Label>
+          <Label>An empty page</Label>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
             {SIZES.map((s) => (
               <button key={s.name} type="button" onClick={() => blank(s.w, s.h, `Untitled ${s.name.toLowerCase()}`)} className="flex items-center gap-3 rounded-xl border border-gold/15 bg-ivory/[0.04] p-2.5 text-left hover:border-gold/60 hover:bg-ivory/10">
@@ -349,7 +556,7 @@ function StartDialog({ studio, onClose, notify }: { studio: Studio; onClose: () 
 
         {recent.length > 0 && (
           <div className="mt-7">
-            <Label>Your recent designs</Label>
+            <Label>Carry on with</Label>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
               {recent.slice(0, 10).map((d) => (
                 <div key={d.id} className="group relative">
@@ -387,9 +594,11 @@ function StartDialog({ studio, onClose, notify }: { studio: Studio; onClose: () 
         )}
 
         <div className="mt-7">
-          <Label>Start from a template</Label>
+          <Label>Borrow a layout</Label>
+          {controls}
+          {!list.length && <p className="text-xs text-ivory/55">No template matches that.</p>}
           <div className="grid grid-cols-2 items-start gap-3 sm:grid-cols-4 lg:grid-cols-6">
-            {TEMPLATES.map((t) => (
+            {list.map((t) => (
               <TemplateTile key={t.id} t={t} onPick={fromTemplate} />
             ))}
           </div>
@@ -452,6 +661,7 @@ export default function Editor() {
   const [studio, setStudio] = useState<Studio | null>(null);
   const [panel, setPanel] = useState<PanelId | null>(() => (window.innerWidth >= 1024 ? 'elements' : null));
   const [start, setStart] = useState(false);
+  const [finding, setFinding] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef(0);
   const internalCopy = useRef(false);
@@ -525,10 +735,13 @@ export default function Editor() {
       return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
     };
     const key = (e: KeyboardEvent) => {
-      // A dialog on top owns the keyboard.
-      if (typing(e.target) || document.querySelector('[aria-modal="true"]')) return;
       const mod = e.metaKey || e.ctrlKey;
       const k = e.key.toLowerCase();
+      // Quick find opens from anywhere, even while typing.
+      if (mod && k === 'k') return e.preventDefault(), setFinding((v) => !v);
+      // A dialog on top owns the keyboard.
+      if (typing(e.target) || document.querySelector('[aria-modal="true"]')) return;
+      if (k === '/') return e.preventDefault(), setFinding(true);
       const step = e.shiftKey ? 10 : 1;
       const done = () => e.preventDefault();
       if (mod && k === 'z') return done(), void (e.shiftKey ? studio.redo() : studio.undo());
@@ -579,10 +792,14 @@ export default function Editor() {
   };
 
   const closeStart = useCallback(() => setStart(false), []);
+  const closeFind = useCallback(() => setFinding(false), []);
+  const openStart = useCallback(() => setStart(true), []);
+  const openPanel = useCallback((id: PanelId) => setPanel(id), []);
   const togglePanel = (id: PanelId) => setPanel((cur) => (cur === id ? null : id));
   const ready = !!studio?.ready;
 
   return (
+    <StudioContext.Provider value={studio}>
     <div className="ed-root fixed inset-0 flex flex-col bg-[#1A060D] font-sans text-ivory" style={visible ? { height: visible, bottom: 'auto' } : undefined}>
       {/* Top bar */}
       <header className="flex h-14 shrink-0 items-center gap-1 border-b border-gold/20 bg-[#2B0A16] px-2 sm:px-3">
@@ -628,6 +845,10 @@ export default function Editor() {
               {studio.saved ? 'Saved in this browser' : 'Saving…'}
             </span>
             <span className="ml-auto flex shrink-0 items-center gap-1">
+              <button type="button" onClick={() => setFinding(true)} title="Quick find (Ctrl+K or /)" aria-label="Quick find" className="flex h-9 shrink-0 items-center gap-2 rounded-lg border border-gold/20 px-2.5 text-xs text-ivory/60 hover:bg-ivory/10 hover:text-ivory">
+                <Search className="size-4" />
+                <span className="hidden xl:inline">Find anything</span>
+              </button>
               <span className="hidden items-center md:flex">
                 <IconBtn label="Zoom out" onClick={() => studio.zoomBy(0.8)}>
                   <ZoomOut className="size-4" />
@@ -711,7 +932,9 @@ export default function Editor() {
       </div>
 
       {start && studio && <StartDialog studio={studio} onClose={closeStart} notify={notify} />}
+      {finding && studio && <QuickFind studio={studio} onClose={closeFind} openPanel={openPanel} openStart={openStart} notify={notify} />}
       <Toast message={toast} />
     </div>
+    </StudioContext.Provider>
   );
 }

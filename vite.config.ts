@@ -8,6 +8,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   build: {
     // Inline the calligraphy mask into the CSS so it never depends on a server path.
-    assetsInlineLimit: 200_000,
+    // Everything else (the template pictures) stays a separate, lazily loaded file.
+    assetsInlineLimit: (file) => file.endsWith('logo-mask.png'),
   },
 });
