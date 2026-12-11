@@ -54,8 +54,8 @@ export function Pricing() {
     <section id="pricing" className="defer-paint relative px-4 py-20 sm:py-28">
       <div className="mx-auto max-w-[1180px]">
         <motion.header variants={stagger(0.1)} initial="hidden" whileInView="show" viewport={inView} className="max-w-[700px]">
-          <motion.h2 variants={rise} className="text-balance font-display text-[clamp(2.4rem,5vw,4rem)] font-medium leading-[1] tracking-[-0.015em] text-ink">
-            Free today. <span className="accent-text italic">Here is the plan</span> for later.
+          <motion.h2 variants={rise} className="text-balance font-display text-[clamp(2.4rem,5.6vw,4.6rem)] leading-[0.98] tracking-[-0.02em] text-ink">
+            Free today. <em>Here is the plan</em> for later.
           </motion.h2>
           <motion.p variants={rise} className="mt-5 text-[17px] leading-[1.65] text-ink/70">
             Nothing is for sale yet and there is no card form anywhere on this site. Studio and Team are what we mean to build next, with the prices we expect to ask. Both the list and the numbers may change before they open.

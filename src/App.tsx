@@ -1,12 +1,13 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { MotionConfig } from 'motion/react';
-import { Backdrop, CursorLight, LogoMark } from './components/Atmosphere';
+import { Backdrop, LogoMark } from './components/Atmosphere';
 import { Nav } from './components/Nav';
 import { Hero } from './components/Hero';
-import { Tools } from './components/Tools';
+import { Showcase } from './components/Showcase';
 import { Gallery } from './components/Gallery';
+import { Bento } from './components/Bento';
 import { Pricing } from './components/Pricing';
-import { Finale, Footer, Questions } from './components/Finale';
+import { Finale } from './components/Finale';
 import { Auth } from './components/Auth';
 import { useGlassSpotlight } from './lib/useGlassSpotlight';
 
@@ -28,25 +29,19 @@ function Home() {
   return (
     <div id="top" className="relative min-h-screen">
       <Backdrop />
-      <CursorLight />
-      <a
-        href="#studio"
-        className="sr-only z-[100] rounded-full bg-accent px-4 py-2 text-paper focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
-      >
+      <a href="#create" className="sr-only z-[100] rounded-full bg-ink px-4 py-2 text-paper focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
         Skip to content
       </a>
       <Nav />
+      {/* `clip`, not `hidden`: a scrolling ancestor would stop the studio section from pinning. */}
       <main className="relative z-10 overflow-x-clip">
         <Hero />
-        <Tools />
+        <Showcase />
         <Gallery />
+        <Bento />
         <Pricing />
-        <Questions />
-        <Finale />
       </main>
-      <div className="relative z-10">
-        <Footer />
-      </div>
+      <Finale />
     </div>
   );
 }

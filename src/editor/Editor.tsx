@@ -688,8 +688,16 @@ export default function Editor() {
     void (async () => {
       const want = intent.current;
       if (want) {
-        const t = TEMPLATES.find((x) => x.id === (DISCIPLINE_TEMPLATE[want] ?? want));
         window.history.replaceState(null, '', '#workspace');
+        // "#workspace/new/custom" asks for the size picker; "blank-1240x1754-document" for an empty page of that size.
+        const blank = want.match(/^blank-(\d{2,5})x(\d{2,5})(?:-([a-z]+))?$/);
+        if (want === 'custom' || blank) {
+          const name = blank?.[3] ? `Untitled ${blank[3]}` : undefined;
+          await s.newDesign(blank ? Math.min(+blank[1], 8000) : 1080, blank ? Math.min(+blank[2], 8000) : 1080, name);
+          if (!blank) setStart(true);
+          return;
+        }
+        const t = TEMPLATES.find((x) => x.id === (DISCIPLINE_TEMPLATE[want] ?? want));
         await s.newDesign(t?.w ?? 1080, t?.h ?? 1080, t?.name, t);
         return;
       }

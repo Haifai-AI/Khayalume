@@ -17,12 +17,14 @@ npm run build    # type-check + production build into dist/
 | Path | What it is |
 | --- | --- |
 | `src/index.css` | Design tokens (`@theme`), glass panels, homepage and editor styles, reduced-motion rules |
-| `src/components/Hero.tsx` | Headline and the "light table" of template sheets |
-| `src/components/Tools.tsx` | The four live demos (Pattern Forge, mirror drawing, recolour, batch) and the feature list |
-| `src/components/Gallery.tsx` | Every template, filterable, each linking into the editor |
+| `src/components/Nav.tsx` | Frosted-glass top bar, theme switch, phone menu |
+| `src/components/Hero.tsx` | Headline, template search bar, quick-create row and the workspace preview that tilts flat on scroll |
+| `src/components/Showcase.tsx` | The pinned studio section: scrolling moves through four modes (design, video, science, web) |
+| `src/components/Gallery.tsx` | Every template in two rows that drift in opposite directions, filterable, each linking into the editor |
+| `src/components/Bento.tsx` | The four ecosystem cards (AI, collaboration, marketplace, export) |
 | `src/components/Pricing.tsx` | The free plan and the two planned ones. **Prices live in the `PLANS` array at the top** |
-| `src/components/Finale.tsx` | Questions, closing call to action, footer |
-| `src/lib/forge.ts` | Pattern Forge: 23 shape generators. No DOM or canvas code, so the homepage shares it with the editor |
+| `src/components/Finale.tsx` | Closing call to action and footer, in the opposite theme's colours; the background fades over on scroll |
+| `src/lib/forge.ts` | Pattern Forge: 23 shape generators. No DOM or canvas code |
 | `src/lib/moods.ts` | The five-colour palettes |
 | `src/lib/catalog.ts`, `src/assets/templates/*.webp` | **Generated** by `scripts/thumbs.mjs`: template list, counts and preview images for the homepage |
 | `src/editor/core.ts` | `Studio`: the fabric canvas, pages, undo history, snapping, zoom, touch gestures, saving and rendering |
@@ -37,9 +39,19 @@ After changing templates, shapes or fonts, refresh the homepage's pictures and n
 node scripts/thumbs.mjs   # needs Playwright with Chromium
 ```
 
+## The homepage
+
+Black and white only; template pictures are shown in grey and turn to colour when pointed at (`.mono-art` in `src/index.css`). Headings are set in Instrument Serif, everything else in Plus Jakarta Sans.
+
+**Anything not built carries a "Soon" tag** (`Status` in `src/components/Atmosphere.tsx`): video, animation, AI generation, collaboration and the marketplace. The search bar's Generate button has no AI behind it. It opens the closest template (`findTemplates` in `Hero.tsx`), or the size picker when nothing matches, and the line under the bar says so. Keep that line true if this changes.
+
+Scroll effects use `motion/react` (`useScroll`, `useTransform`, `whileInView`) and are switched off under `prefers-reduced-motion`: the preview sits flat, the studio section is not pinned and its modes change by tapping.
+
 ## The editor
 
 **Open the editor** goes to `#workspace`; `#workspace/new/<template id>` starts from a template. The editor is a separate chunk, loaded only when opened.
+
+Other start links: `#workspace/new/custom` opens the size picker, and `#workspace/new/blank-<width>x<height>-<name>` opens an empty page of that size called "Untitled <name>".
 
 Things most template editors do not have:
 

@@ -5,16 +5,16 @@
    it looks like: `ink` is whatever text is drawn in, `paper` is the page.
    White is the default; `data-theme="dark"` on <html> swaps the set.      */
 @theme {
-  --color-ink: #131313;
+  --color-ink: #0a0a0a;
   --color-paper: #ffffff;
-  --color-panel: #f5f5f4;
+  --color-panel: #f7f7f7;
   --color-raised: #ffffff;
-  --color-accent: #131313;
+  --color-accent: #0a0a0a;
   --color-accent-hi: #000000;
   --color-accent-lo: #5c5c5c;
   --color-warn: #b42318;
 
-  --font-display: "Cormorant Garamond", "Playfair Display", Georgia, serif;
+  --font-display: "Instrument Serif", "Cormorant Garamond", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", Inter, ui-sans-serif, system-ui, sans-serif;
   --font-arabic: "Aref Ruqaa", "Amiri", serif;
 
@@ -24,11 +24,11 @@
 html {
   --logo-mask: url("./assets/logo-mask.png");
 
-  --glass-bg: rgba(255, 255, 255, 0.74);
+  --glass-bg: rgba(255, 255, 255, 0.72);
   --glass-deep-bg: rgba(255, 255, 255, 0.92);
   --glass-lite-bg: #ffffff;
   --glass-lite-deep-bg: #f7f7f6;
-  --glass-border: rgba(0, 0, 0, 0.11);
+  --glass-border: rgba(0, 0, 0, 0.08);
   --glass-spot: rgba(0, 0, 0, 0.028);
   --glass-edge: rgba(0, 0, 0, 0.6);
   --glass-edge-soft: rgba(0, 0, 0, 0.22);
@@ -36,10 +36,6 @@ html {
   --main-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 10px 24px -10px rgba(0, 0, 0, 0.45);
   --main-shadow-hover: 0 2px 4px rgba(0, 0, 0, 0.22), 0 16px 32px -10px rgba(0, 0, 0, 0.5);
   --sweep: rgba(255, 255, 255, 0.28);
-  --grid-line: rgba(0, 0, 0, 0.05);
-  --grid-line-fine: rgba(0, 0, 0, 0.024);
-  --ambient: rgba(0, 0, 0, 0.04);
-  --cursor-glow: rgba(0, 0, 0, 0);
   --field-bg: #ffffff;
   --stage-bg: #ececeb;
   --stage-dot: rgba(0, 0, 0, 0.13);
@@ -56,11 +52,11 @@ html {
 }
 
 html[data-theme='dark'] {
-  --color-ink: #f3f3f1;
+  --color-ink: #f7f7f7;
   --color-paper: #0a0a0a;
   --color-panel: #151515;
   --color-raised: #1c1c1c;
-  --color-accent: #f3f3f1;
+  --color-accent: #f7f7f7;
   --color-accent-hi: #ffffff;
   --color-accent-lo: #a6a6a4;
   --color-warn: #f5b8a8;
@@ -77,10 +73,6 @@ html[data-theme='dark'] {
   --main-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 10px 30px -10px rgba(255, 255, 255, 0.22);
   --main-shadow-hover: 0 2px 4px rgba(0, 0, 0, 0.5), 0 14px 40px -10px rgba(255, 255, 255, 0.32);
   --sweep: rgba(0, 0, 0, 0.14);
-  --grid-line: rgba(255, 255, 255, 0.055);
-  --grid-line-fine: rgba(255, 255, 255, 0.026);
-  --ambient: rgba(255, 255, 255, 0.05);
-  --cursor-glow: rgba(255, 255, 255, 0.07);
   --field-bg: rgba(255, 255, 255, 0.05);
   --stage-bg: #050505;
   --stage-dot: rgba(255, 255, 255, 0.11);
@@ -91,6 +83,33 @@ html[data-theme='dark'] {
   --pop-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.85);
 
   color-scheme: dark;
+}
+
+/* A block that wears the other theme: black on the white site, white on the black one. */
+.invert-theme {
+  --color-ink: #f7f7f7;
+  --color-paper: #0a0a0a;
+  --color-panel: #151515;
+  --color-raised: #1c1c1c;
+  --color-accent: #f7f7f7;
+  --color-accent-hi: #ffffff;
+  --color-accent-lo: #a6a6a4;
+  --main-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 10px 30px -10px rgba(255, 255, 255, 0.22);
+  --main-shadow-hover: 0 2px 4px rgba(0, 0, 0, 0.5), 0 14px 40px -10px rgba(255, 255, 255, 0.32);
+  --sweep: rgba(0, 0, 0, 0.14);
+  color: var(--color-ink);
+}
+html[data-theme='dark'] .invert-theme {
+  --color-ink: #0a0a0a;
+  --color-paper: #ffffff;
+  --color-panel: #f7f7f7;
+  --color-raised: #ffffff;
+  --color-accent: #0a0a0a;
+  --color-accent-hi: #000000;
+  --color-accent-lo: #5c5c5c;
+  --main-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 10px 24px -10px rgba(0, 0, 0, 0.45);
+  --main-shadow-hover: 0 2px 4px rgba(0, 0, 0, 0.22), 0 16px 32px -10px rgba(0, 0, 0, 0.5);
+  --sweep: rgba(255, 255, 255, 0.28);
 }
 
 body {
@@ -120,8 +139,8 @@ body {
     isolation: isolate;
     background-color: var(--glass-bg);
     background-image: radial-gradient(440px circle at var(--sx, -9999px) var(--sy, -9999px), var(--glass-spot), transparent 62%);
-    -webkit-backdrop-filter: blur(20px) saturate(1.2);
-    backdrop-filter: blur(20px) saturate(1.2);
+    -webkit-backdrop-filter: blur(24px) saturate(1.3);
+    backdrop-filter: blur(24px) saturate(1.3);
     border: 1px solid var(--glass-border);
     box-shadow: var(--glass-shadow);
   }
@@ -212,44 +231,6 @@ body {
     background: var(--color-ink);
   }
 
-  /* Faint architectural hairline grid. */
-  .hairline-grid {
-    background-image:
-      linear-gradient(var(--grid-line) 1px, transparent 1px),
-      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
-      linear-gradient(var(--grid-line-fine) 1px, transparent 1px),
-      linear-gradient(90deg, var(--grid-line-fine) 1px, transparent 1px);
-    background-size:
-      352px 352px,
-      352px 352px,
-      88px 88px,
-      88px 88px;
-    background-position: center top;
-    -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 28%, #000 25%, transparent 80%);
-    mask-image: radial-gradient(ellipse 80% 70% at 50% 28%, #000 25%, transparent 80%);
-  }
-
-  .grain {
-    opacity: 0.04;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  }
-
-  .ambient {
-    position: absolute;
-    border-radius: 9999px;
-    background: radial-gradient(circle, var(--ambient), transparent 68%);
-    will-change: transform;
-  }
-  .ambient-a {
-    animation: drift-a 26s ease-in-out infinite alternate;
-  }
-  .ambient-b {
-    animation: drift-b 32s ease-in-out infinite alternate;
-  }
-  .ambient-c {
-    animation: drift-c 38s ease-in-out infinite alternate;
-  }
-
   .spin-slow {
     animation: spin 1.4s linear infinite;
   }
@@ -328,30 +309,6 @@ body {
   55%,
   100% {
     transform: translateX(60%);
-  }
-}
-@keyframes drift-a {
-  from {
-    transform: translate3d(-8%, -4%, 0) scale(1);
-  }
-  to {
-    transform: translate3d(10%, 8%, 0) scale(1.15);
-  }
-}
-@keyframes drift-b {
-  from {
-    transform: translate3d(6%, 4%, 0) scale(1.1);
-  }
-  to {
-    transform: translate3d(-12%, -6%, 0) scale(0.92);
-  }
-}
-@keyframes drift-c {
-  from {
-    transform: translate3d(0, 6%, 0) scale(0.95);
-  }
-  to {
-    transform: translate3d(8%, -10%, 0) scale(1.12);
   }
 }
 @keyframes spin {
@@ -475,30 +432,82 @@ body {
     outline: 2px solid var(--color-ink);
     outline-offset: 4px;
   }
-  .chip {
+
+  /* The serif has one weight. Stop the browser smearing a fake bold onto it. */
+  .font-display {
+    font-synthesis-weight: none;
+    font-weight: 400;
+  }
+
+  /* The frosted bar across the top of the page. */
+  .glass-bar {
+    background-color: var(--glass-bg);
+    -webkit-backdrop-filter: blur(24px) saturate(1.3);
+    backdrop-filter: blur(24px) saturate(1.3);
+    border-bottom: 1px solid var(--glass-border);
+  }
+
+  /* Artwork shown in grey until it is pointed at, so the page itself stays black and white. */
+  .mono-art {
+    filter: grayscale(1) contrast(1.04);
+    transition: filter 0.6s var(--ease-atelier);
+  }
+  .mono-art:hover,
+  .mono-group:hover .mono-art,
+  .mono-group:focus-visible .mono-art,
+  .mono-art[data-colour='on'] {
+    filter: none;
+  }
+
+  .tab {
     border-radius: 9999px;
-    border: 1px solid color-mix(in oklab, var(--color-ink) 20%, transparent);
-    padding: 0.4rem 0.9rem;
+    border: 1px solid color-mix(in oklab, var(--color-ink) 12%, transparent);
+    padding: 0.45rem 1rem;
     font-size: 13px;
-    color: color-mix(in oklab, var(--color-ink) 78%, transparent);
-    transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+    font-weight: 500;
+    white-space: nowrap;
+    color: color-mix(in oklab, var(--color-ink) 72%, transparent);
+    transition: background-color 0.25s, border-color 0.25s, color 0.25s;
   }
-  .chip:hover {
-    background: color-mix(in oklab, var(--color-ink) 7%, transparent);
+  .tab:hover {
+    border-color: color-mix(in oklab, var(--color-ink) 40%, transparent);
+    color: var(--color-ink);
   }
-  .chip[aria-pressed='true'] {
+  .tab[aria-pressed='true'] {
     border-color: var(--color-ink);
     background: var(--color-ink);
     color: var(--color-paper);
   }
-  .faq summary {
-    cursor: pointer;
-    list-style: none;
+
+  .soon {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 9999px;
+    border: 1px solid color-mix(in oklab, var(--color-ink) 22%, transparent);
+    padding: 0.1rem 0.5rem;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: color-mix(in oklab, var(--color-ink) 62%, transparent);
   }
-  .faq summary::-webkit-details-marker {
+  .soon[data-live] {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
-  .faq[open] .faq-plus {
-    transform: rotate(45deg);
+
+  /* Dots behind a mock canvas. */
+  .dot-field {
+    background-color: var(--color-panel);
+    background-image: radial-gradient(color-mix(in oklab, var(--color-ink) 11%, transparent) 1px, transparent 1px);
+    background-size: 18px 18px;
   }
 }

@@ -88,7 +88,7 @@ export function Auth({ mode }: { mode: AuthMode }) {
     window.scrollTo(0, 0);
     document.title = `${copy.title} · Khayalume`;
     return () => {
-      document.title = 'Khayalume · خَيَالُوم · Imagination, with the lights on';
+      document.title = 'Khayalume · خَيَالُوم · Create everything, in one workspace';
     };
   }, [mode, copy.title]);
 
